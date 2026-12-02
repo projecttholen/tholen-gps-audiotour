@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tholen – reviewverbinding testen</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 18px;color:#183a35;line-height:1.5}
+h1{font-size:1.5rem} .panel{border:2px solid #183a35;border-radius:12px;padding:18px;overflow-wrap:anywhere}
+#status{font-weight:bold;font-size:1.15rem} pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f1e8;padding:12px;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>Tholen – test reviewverbinding</h1>
+<p>Deze pagina test rechtstreeks vanuit Chrome of de reviewserver antwoord geeft. Er wordt niets opgeslagen of gewijzigd.</p>
+<div class="panel">
+<p id="status">Bezig met verbinden…</p>
+<pre id="details">Even geduld.</pre>
+</div>
+<script>
+(function(){
+  var status=document.getElementById('status');
+  var details=document.getElementById('details');
+  var finished=false;
+  var timer=setTimeout(function(){
+    if(finished)return; finished=true;
+    status.textContent='GEEN ANTWOORD BINNEN 15 SECONDEN';
+    details.textContent='De browser heeft het JSONP-antwoord niet ontvangen. Dit is de mobiele browser-/netwerkverbinding of de webapp-respons; er is niets gewijzigd.';
+  },15000);
+  window.tholenCallback_mobilecheck=function(data){
+    if(finished)return; finished=true; clearTimeout(timer);
+    if(data && data.ok===true && Array.isArray(data.reviews)){
+      status.textContent='VERBINDING GELUKT';
+      details.textContent='Server antwoordt goed. Aantal reviews ontvangen: '+data.reviews.length+'.\nVoorbeeld: '+(data.reviews[0] ? data.reviews[0].text : 'Geen openbare reviews.');
+    } else {
+      status.textContent='SERVER ANTWOORDT, MAAR MELDT EEN FOUT';
+      details.textContent=JSON.stringify(data,null,2);
+    }
+  };
+  var s=document.createElement('script');
+  s.src='https://script.google.com/macros/s/AKfycbyvq7GqYfWUK7L0AMSq5ciFWMHIqo8248VbneZ8qnsf0Xdsu_VboHSnvE_hyXvCLE2x/exec?action=reviews&callback=tholenCallback_mobilecheck&_='+Date.now();
+  s.onerror=function(){
+    if(finished)return; finished=true; clearTimeout(timer);
+    status.textContent='SCRIPT KON NIET WORDEN GELADEN';
+    details.textContent='Chrome kon het antwoord van de reviewserver niet laden.';
+  };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
