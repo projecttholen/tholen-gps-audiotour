@@ -374,7 +374,7 @@ const feedbackUi={
 function feedbackText(){return feedbackUi[currentLang]||feedbackUi.en;}
 function updateFeedbackLabels(){
  const t=feedbackText();
- document.getElementById("openFeedback").textContent=t.button;
+
  const reviewMode = typeof feedbackMode !== "undefined" && feedbackMode === "review";
  document.getElementById("feedbackTitle").textContent=reviewMode
    ? (currentLang==="nl" ? "Schrijf een review" : t.comment)
@@ -821,7 +821,7 @@ function playStop(nr,card){
     p.play().catch(()=>{});
   });
 }
-document.getElementById("openFeedback").addEventListener("click",()=>showFeedback(false));
+
 document.getElementById("openReview").addEventListener("click",()=>showFeedback(true));
 
 document.getElementById("feedbackForm").addEventListener("submit", async function(e) {
