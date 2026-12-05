@@ -1,63 +1,7 @@
 <!doctype html>
-<html lang="nl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tholen – reviewverbinding testen</title>
-<style>
-body{font-family:Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 18px;color:#183a35;line-height:1.5}
-h1{font-size:1.5rem}.panel{border:2px solid #183a35;border-radius:12px;padding:18px;overflow-wrap:anywhere}
-#status{font-weight:bold;font-size:1.15rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f1e8;padding:12px;border-radius:8px}
-</style>
-</head>
-<body>
-<h1>Tholen – test reviewverbinding</h1>
-<p>Deze pagina test dezelfde iframe-verbinding die de Tholen-website gebruikt als de directe verbinding niet werkt. Er wordt niets opgeslagen of gewijzigd.</p>
-<div class="panel">
-<p id="status">Bezig met verbinden…</p>
-<pre id="details">Even geduld.</pre>
-</div>
-<script>
-(function(){
-  var status=document.getElementById('status');
-  var details=document.getElementById('details');
-  var token='tholen_mobile_test_'+Date.now().toString(36);
-  var finished=false;
-  var frame=document.createElement('iframe');
-  frame.style.display='none';
-  function cleanup(){
-    window.removeEventListener('message',onMessage);
-    clearTimeout(timer);
-    frame.remove();
-  }
-  function finish(ok,title,message){
-    if(finished)return;
-    finished=true;
-    cleanup();
-    status.textContent=title;
-    details.textContent=message;
-  }
-  function onMessage(event){
-    var data=event.data;
-    if(!data||data.channel!=='THOLEN_STATS'||data.token!==token||
-       !data.payload||data.payload.phase!=='reviews')return;
-    var result=data.payload.result;
-    if(result&&result.ok===true&&Array.isArray(result.reviews)){
-      finish(true,'VERBINDING GELUKT','De server antwoordt via iframe. Aantal reviews ontvangen: '+result.reviews.length+'.'+
-        (result.reviews[0]?'\nVoorbeeld: '+result.reviews[0].text:'\nEr zijn geen openbare reviews.'));
-    }else{
-      finish(false,'SERVER ANTWOORDT, MAAR MELDT EEN FOUT',JSON.stringify(result,null,2));
-    }
-  }
-  window.addEventListener('message',onMessage);
-  var timer=setTimeout(function(){
-    finish(false,'GEEN ANTWOORD BINNEN 15 SECONDEN','Ook de iframe-verbinding kreeg geen antwoord van de reviewserver.');
-  },15000);
-  var query=new URLSearchParams({action:'reviews',transport:'iframe',token:token,_ts:String(Date.now())});
-  frame.src='https://script.google.com/macros/s/AKfycbxlsXlGueClPJLC0AD3ZU5kCcJrZSj9Ai6XZo0Y7394gQEUFdjNAr6bWA5cGxiHh_SN/exec?'+query.toString();
-  frame.onerror=function(){finish(false,'IFRAME KON NIET WORDEN GELADEN','Chrome kon de iframe-verbinding met de reviewserver niet openen.');};
-  document.body.appendChild(frame);
-})();
-</script>
-</body>
-</html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tholen – serverantwoord controleren</title>
+<style>body{font-family:Arial,sans-serif;max-width:760px;margin:28px auto;padding:0 16px;color:#183a35;line-height:1.5}h1{font-size:1.5rem}.panel{border:2px solid #183a35;border-radius:12px;padding:16px}iframe{width:100%;height:420px;border:1px solid #aaa;border-radius:8px;background:white}</style></head>
+<body><h1>Tholen – controle reviewserver</h1>
+<p>Hieronder staat het rechtstreekse antwoord van Google Apps Script. Dit is alleen lezen; er wordt niets opgeslagen of gewijzigd.</p>
+<div class="panel"><p><b>Wat verschijnt hieronder?</b> JSON-gegevens, een Google-foutmelding of een lege pagina.</p>
+<iframe title="Rechtstreeks antwoord reviewserver" src="https://script.google.com/macros/s/AKfycbxlsXlGueClPJLC0AD3ZU5kCcJrZSj9Ai6XZo0Y7394gQEUFdjNAr6bWA5cGxiHh_SN/exec?action=reviews&_ts=mobilecheck"></iframe></div></body></html>
