@@ -1,7 +1,72 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tholen – serverantwoord controleren</title>
-<style>body{font-family:Arial,sans-serif;max-width:760px;margin:28px auto;padding:0 16px;color:#183a35;line-height:1.5}h1{font-size:1.5rem}.panel{border:2px solid #183a35;border-radius:12px;padding:16px}iframe{width:100%;height:420px;border:1px solid #aaa;border-radius:8px;background:white}</style></head>
-<body><h1>Tholen – controle reviewserver</h1>
-<p>Hieronder staat het rechtstreekse antwoord van Google Apps Script. Dit is alleen lezen; er wordt niets opgeslagen of gewijzigd.</p>
-<div class="panel"><p><b>Wat verschijnt hieronder?</b> JSON-gegevens, een Google-foutmelding of een lege pagina.</p>
-<iframe title="Rechtstreeks antwoord reviewserver" src="https://script.google.com/macros/s/AKfycbznlTceAqdPrDQRzeKlIN9x8pEL41oabH74R-a4O9tzTRleT5vL2bCECEvXLtckxuOc/exec?action=reviews&_ts=mobilecheck"></iframe></div></body></html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tholen – controle reviewserver</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:760px;margin:28px auto;padding:0 16px;color:#183a35;line-height:1.5}
+h1{font-size:1.5rem}
+.panel{border:2px solid #183a35;border-radius:12px;padding:16px}
+#status{font-weight:bold;margin:12px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;background:#f6f8f7;padding:12px;border-radius:8px;color:#183a35}
+</style>
+</head>
+<body>
+<h1>Tholen – controle reviewserver</h1>
+<p>Deze pagina test dezelfde JSONP-verbinding als de Tholen-website. Er wordt alleen gelezen; er wordt niets opgeslagen of gewijzigd.</p>
+<div class="panel">
+<p><b>Resultaat van de reviewserver:</b></p>
+<div id="status">Bezig met verbinden…</div>
+<pre id="result">Wachten op antwoord van Google Apps Script…</pre>
+</div>
+<script>
+(function(){
+  "use strict";
+  var endpoint = "https://script.google.com/macros/s/AKfycbznlTceAqdPrDQRzeKlIN9x8pEL41oabH74R-a4O9tzTRleT5vL2bCECEvXLtckxuOc/exec";
+  var status = document.getElementById("status");
+  var result = document.getElementById("result");
+  var callbackName = "tholenTestCallback_" + Math.random().toString(36).slice(2,12);
+  var script = document.createElement("script");
+  var finished = false;
+
+  function cleanup(){
+    try { delete window[callbackName]; } catch(e) { window[callbackName] = undefined; }
+    script.remove();
+    clearTimeout(timeout);
+  }
+  function finish(ok, message, data){
+    if(finished) return;
+    finished = true;
+    cleanup();
+    status.textContent = message;
+    if(data !== undefined) result.textContent = JSON.stringify(data, null, 2);
+    else result.textContent = "Er is geen geldig JSONP-antwoord ontvangen.";
+  }
+  var timeout = setTimeout(function(){
+    finish(false, "GEEN ANTWOORD: de JSONP-aanvraag heeft te lang geduurd.");
+  }, 15000);
+
+  window[callbackName] = function(data){
+    if(data && data.ok === true && Array.isArray(data.reviews)){
+      finish(true, "VERBINDING GOED – reviews ontvangen.", data);
+    } else {
+      finish(false, "SERVER BEREIKT, MAAR HET ANTWOORD IS NIET GELDIG.", data);
+    }
+  };
+
+  var query = new URLSearchParams({
+    action: "reviews",
+    callback: callbackName,
+    _ts: String(Date.now()),
+    _retry: Date.now().toString(36)
+  });
+  script.src = endpoint + "?" + query.toString();
+  script.onerror = function(){
+    finish(false, "FOUT: de browser kon het antwoord van de reviewserver niet laden.");
+  };
+  document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>
