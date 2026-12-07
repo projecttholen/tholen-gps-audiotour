@@ -1,0 +1,60 @@
+name: Update openbare Tholen-reviews
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-public-reviews
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Haal repository op
+        uses: actions/checkout@v4
+      - name: Werk openbare reviewgegevens bij
+        env:
+          APPS_SCRIPT_URL: https://script.google.com/macros/s/AKfycbznlTceAqdPrDQRzeKlIN9x8pEL41oabH74R-a4O9tzTRleT5vL2bCECEvXLtckxuOc/exec
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          async function get(action) {
+            const url = new URL(process.env.APPS_SCRIPT_URL);
+            url.searchParams.set('action', action);
+            url.searchParams.set('_refresh', String(Date.now()));
+            const response = await fetch(url, { redirect: 'follow', cache: 'no-store' });
+            if (!response.ok) throw new Error(action + ': HTTP ' + response.status);
+            const data = await response.json();
+            if (!data || data.ok !== true) throw new Error(action + ': ' + JSON.stringify(data));
+            return data;
+          }
+          (async () => {
+            const [stats, reviews] = await Promise.all([get('stats'), get('reviews')]);
+            if (!Array.isArray(reviews.reviews)) throw new Error('Reviews-antwoord bevat geen lijst.');
+            const output = {
+              ok: true,
+              updatedAt: new Date().toISOString(),
+              stats: { count: Number(stats.count) || 0, average: Number(stats.average) || 0 },
+              reviews: reviews.reviews
+            };
+            fs.writeFileSync('public-reviews.json', JSON.stringify(output, null, 2) + '\n');
+            console.log('Gepubliceerd:', output.stats.count, 'beoordelingen en', output.reviews.length, 'reviews.');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
+      - name: Sla alleen gewijzigde gegevens op
+        run: |
+          if git diff --quiet -- public-reviews.json; then
+            echo "Geen wijzigingen in openbare reviewgegevens."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public-reviews.json
+          git commit -m "Update public Tholen reviews"
+          git push
