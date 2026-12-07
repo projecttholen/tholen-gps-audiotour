@@ -49,7 +49,7 @@ jobs:
           NODE
       - name: Sla alleen gewijzigde gegevens op
         run: |
-          if git diff --quiet -- public-reviews.json; then
+          if git diff --quiet -- public-reviews.json && git ls-files --error-unmatch public-reviews.json >/dev/null 2>&1; then
             echo "Geen wijzigingen in openbare reviewgegevens."
             exit 0
           fi
