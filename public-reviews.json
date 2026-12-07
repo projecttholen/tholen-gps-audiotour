@@ -1,0 +1,101 @@
+{
+  "ok": true,
+  "updatedAt": "2026-12-07T15:13:56.470Z",
+  "stats": {
+    "count": 63,
+    "average": 3
+  },
+  "reviews": [
+    {
+      "lang": "en",
+      "text": "The walk was beautiful and the route was easy to follow.",
+      "translation": "De wandeling was prachtig en de route was makkelijk te volgen.",
+      "rating": 0,
+      "date": "19-10-2026 22:26:45"
+    },
+    {
+      "lang": "en",
+      "text": "i like the walk",
+      "translation": "Ik vind de wandeling leuk.",
+      "rating": 0,
+      "date": "20-10-2026 22:17:04"
+    },
+    {
+      "lang": "nl",
+      "text": "dit is een test review",
+      "translation": "dit is een test review",
+      "rating": 0,
+      "date": "21-10-2026 13:48:06"
+    },
+    {
+      "lang": "nl",
+      "text": "test2.75",
+      "translation": "test2.75",
+      "rating": 0,
+      "date": "29-10-2026 20:10:11"
+    },
+    {
+      "lang": "nl",
+      "text": "test 4.0 laptop",
+      "translation": "test 4.0 laptop",
+      "rating": 0,
+      "date": "30-10-2026 9:52:39"
+    },
+    {
+      "lang": "nl",
+      "text": "Ce sera bien quand ce sera enfin terminé.",
+      "translation": "Het zal geweldig zijn als het eindelijk voorbij is.",
+      "rating": 0,
+      "date": "3-11-2026 19:36:32"
+    },
+    {
+      "lang": "nl",
+      "text": "Test 7.1",
+      "translation": "Test 7.1",
+      "rating": 0,
+      "date": "4-11-2026 10:29:35"
+    },
+    {
+      "lang": "nl",
+      "text": "test 7.2",
+      "translation": "test 7.2",
+      "rating": 0,
+      "date": "4-11-2026 10:32:29"
+    },
+    {
+      "lang": "nl",
+      "text": "sterrentest 4",
+      "translation": "sterrentest 4",
+      "rating": 0,
+      "date": "4-11-2026 15:14:45"
+    },
+    {
+      "lang": "nl",
+      "text": "sterrentest 3",
+      "translation": "sterrentest 3",
+      "rating": 3,
+      "date": "4-11-2026 15:29:21"
+    },
+    {
+      "lang": "nl",
+      "text": "Test 8.5",
+      "translation": "Test 8.5",
+      "rating": 1,
+      "date": "16-11-2026 13:42:02"
+    },
+    {
+      "lang": "nl",
+      "text": "Test review 2 december",
+      "translation": "Testbeoordeling 2 december",
+      "rating": 5,
+      "date": "2-12-2026 17:23:30"
+    },
+    {
+      "lang": "nl",
+      "text": "test 9.0",
+      "translation": "test 9.0",
+      "rating": 5,
+      "date": "2-12-2026 17:38:44"
+    }
+  ]
+}
