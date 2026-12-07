@@ -399,21 +399,23 @@ const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbznlT
 // Vul na publicatie van het aparte Apps Script de nieuwe /exec-URL hieronder in.
 const PUBLIC_REVIEWS_WEB_APP_URL = GOOGLE_SHEETS_WEB_APP_URL;
 
+async function loadPublicReviewsData() {
+  const response = await fetch("./public-reviews.json?_=" + Date.now(), { cache: "no-store" });
+  if (!response.ok) throw new Error("De openbare reviewgegevens zijn nog niet bijgewerkt.");
+  const data = await response.json();
+  if (!data || data.ok !== true || !data.stats || !Array.isArray(data.reviews)) {
+    throw new Error("De openbare reviewgegevens hebben een ongeldig formaat.");
+  }
+  return data;
+}
+
 async function loadPublicRatingStats() {
   const box = document.getElementById("publicRatingSummary");
   if (!box) return;
   try {
-    // Eerst JSONP gebruiken: dit vermijdt de mobiele iframe/postMessage-redirectfout.
-    let data;
-    try {
-      data = await reviewJsonp({ action: "stats", _ts: Date.now() });
-    } catch (jsonpError) {
-      console.warn("Tholen statistieken: JSONP mislukt; iframe wordt geprobeerd.", jsonpError);
-      data = await loadStatsViaIframe();
-    }
-    if (!data || data.ok !== true) throw new Error(data && data.error ? data.error : "Geen geldige beoordeling ontvangen.");
-    const count = Number(data.count) || 0;
-    const average = Number(data.average) || 0;
+    const data = await loadPublicReviewsData();
+    const count = Number(data.stats.count) || 0;
+    const average = Number(data.stats.average) || 0;
     box.textContent = count
       ? "Gemiddelde beoordeling: " + average.toFixed(1).replace(".", ",") + " / 5 (" + count + (count === 1 ? " beoordeling)" : " beoordelingen)")
       : "Er zijn nog geen beoordelingen.";
@@ -426,27 +428,9 @@ async function loadPublicRatingStats() {
 async function loadApprovedReviews() {
   const list = document.getElementById("reviewsList");
   if (!list) return;
-
   list.textContent = "Reviews laden…";
   try {
-    // Eerst JSONP gebruiken: dit vermijdt de mobiele iframe/postMessage-redirectfout.
-    let data;
-    try {
-      data = await reviewJsonp({ action: "reviews", _ts: Date.now() });
-    } catch (jsonpError) {
-      console.warn("Tholen reviews: JSONP mislukt; iframe wordt geprobeerd.", jsonpError);
-      data = await loadReviewsViaIframe();
-    }
-
-    if (data && data.ok === true && data.reviews &&
-        !Array.isArray(data.reviews) &&
-        Array.isArray(data.reviews.reviews)) {
-      data.reviews = data.reviews.reviews;
-    }
-    if (!data || data.ok !== true || !Array.isArray(data.reviews)) {
-      throw new Error(data && data.error ? data.error : "Ongeldig antwoord van de reviewserver.");
-    }
-
+    const data = await loadPublicReviewsData();
     list.replaceChildren();
     if (data.reviews.length === 0) {
       const p = document.createElement("p");
@@ -454,17 +438,14 @@ async function loadApprovedReviews() {
       list.appendChild(p);
       return;
     }
-
     data.reviews.forEach(function (r) {
       const article = document.createElement("article");
       article.className = "review-item";
       const meta = document.createElement("div");
       meta.className = "review-meta";
-
       const language = document.createElement("span");
       language.textContent = String(r.lang || "").toUpperCase();
       meta.appendChild(language);
-
       const date = document.createElement("span");
       date.className = "review-date";
       const rawDate = String(r.date || "").trim();
@@ -472,11 +453,9 @@ async function loadApprovedReviews() {
         date.textContent = "Ingediend: " + rawDate.split(" ")[0];
         meta.appendChild(date);
       }
-
       const body = document.createElement("div");
       body.className = "review-body";
       body.textContent = String(r.text || "");
-
       const rating = Number(r.rating) || 0;
       if (rating >= 1 && rating <= 5) {
         const stars = document.createElement("div");
