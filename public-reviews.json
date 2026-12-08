@@ -1,32 +1,11 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-08T03:12:29.346Z",
+  "updatedAt": "2026-12-08T14:34:27.668Z",
   "stats": {
-    "count": 61,
+    "count": 60,
     "average": 3.1
   },
   "reviews": [
-    {
-      "lang": "nl",
-      "text": "I like the walk",
-      "translation": "Ik vind de wandeling leuk.",
-      "rating": 0,
-      "date": "2-11-2026 11:13:39"
-    },
-    {
-      "lang": "nl",
-      "text": "Test 6.5 Me parece una ruta divertida y educativa.",
-      "translation": "Test 6.5. Ik denk dat het een leuke en leerzame route is.",
-      "rating": 0,
-      "date": "2-11-2026 12:44:14"
-    },
-    {
-      "lang": "nl",
-      "text": "het werd tijd dat het een keer voor elkaar kwam.",
-      "translation": "het werd tijd dat het een keer voor elkaar kwam.",
-      "rating": 5,
-      "date": "7-12-2026 17:32:43"
-    },
     {
       "lang": "nl",
       "text": "Test 10.2",
