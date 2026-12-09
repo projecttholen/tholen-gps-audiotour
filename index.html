@@ -434,9 +434,39 @@ async function loadPublicRatingStats() {
     const data = await loadPublicReviewsData();
     const count = Number(data.stats.count) || 0;
     const average = Number(data.stats.average) || 0;
+    const summaryLabels = {
+      nl:["Gemiddelde beoordeling: "," beoordeling"," beoordelingen","Er zijn nog geen beoordelingen.","Gemiddelde beoordeling is tijdelijk niet beschikbaar."],
+      en:["Average rating: "," review"," reviews","There are no ratings yet.","Average rating is temporarily unavailable."],
+      fr:["Note moyenne : "," avis"," avis","Aucune note pour le moment.","La note moyenne est temporairement indisponible."],
+      de:["Durchschnittliche Bewertung: "," Bewertung"," Bewertungen","Es liegen noch keine Bewertungen vor.","Die durchschnittliche Bewertung ist vorübergehend nicht verfügbar."],
+      es:["Valoración media: "," valoración"," valoraciones","Aún no hay valoraciones.","La valoración media no está disponible temporalmente."],
+      it:["Valutazione media: "," recensione"," recensioni","Non ci sono ancora valutazioni.","La valutazione media non è temporaneamente disponibile."],
+      pt:["Classificação média: "," avaliação"," avaliações","Ainda não existem avaliações.","A classificação média está temporariamente indisponível."],
+      da:["Gennemsnitlig vurdering: "," anmeldelse"," anmeldelser","Der er ingen vurderinger endnu.","Den gennemsnitlige vurdering er midlertidigt utilgængelig."],
+      no:["Gjennomsnittlig vurdering: "," anmeldelse"," anmeldelser","Det finnes ingen vurderinger ennå.","Gjennomsnittlig vurdering er midlertidig utilgjengelig."],
+      sv:["Genomsnittligt betyg: "," recension"," recensioner","Det finns inga betyg ännu.","Genomsnittsbetyget är tillfälligt otillgängligt."],
+      fi:["Keskiarvo: "," arvio"," arviota","Arvioita ei vielä ole.","Keskiarvo ei ole tilapäisesti saatavilla."],
+      pl:["Średnia ocena: "," opinia"," opinie","Nie ma jeszcze ocen.","Średnia ocena jest tymczasowo niedostępna."],
+      cs:["Průměrné hodnocení: "," hodnocení"," hodnocení","Zatím žádná hodnocení.","Průměrné hodnocení je dočasně nedostupné."],
+      hu:["Átlagos értékelés: "," értékelés"," értékelés","Még nincsenek értékelések.","Az átlagos értékelés átmenetileg nem érhető el."],
+      ro:["Evaluare medie: "," evaluare"," evaluări","Nu există încă evaluări.","Evaluarea medie nu este disponibilă temporar."],
+      gr:["Μέση βαθμολογία: "," αξιολόγηση"," αξιολογήσεις","Δεν υπάρχουν ακόμη αξιολογήσεις.","Η μέση βαθμολογία δεν είναι προσωρινά διαθέσιμη."],
+      tr:["Ortalama puan: "," değerlendirme"," değerlendirme","Henüz değerlendirme yok.","Ortalama puan geçici olarak kullanılamıyor."],
+      bg:["Средна оценка: "," оценка"," оценки","Все още няма оценки.","Средната оценка временно не е налична."],
+      hr:["Prosječna ocjena: "," ocjena"," ocjene","Još nema ocjena.","Prosječna ocjena trenutačno nije dostupna."],
+      et:["Keskmine hinnang: "," hinnang"," hinnangut","Hinnanguid pole veel.","Keskmine hinnang pole ajutiselt saadaval."],
+      lv:["Vidējais vērtējums: "," vērtējums"," vērtējumi","Vērtējumu vēl nav.","Vidējais vērtējums īslaicīgi nav pieejams."],
+      lt:["Vidutinis įvertinimas: "," įvertinimas"," įvertinimai","Įvertinimų dar nėra.","Vidutinis įvertinimas laikinai nepasiekiamas."],
+      ga:["Meánrátáil: "," léirmheas"," léirmheas","Níl aon rátálacha fós ann.","Níl an meánrátáil ar fáil go sealadach."],
+      mt:["Klassifikazzjoni medja: "," reviżjoni"," reviżjonijiet","Għad m’hemmx klassifikazzjonijiet.","Il-klassifikazzjoni medja mhijiex disponibbli temporanjament."],
+      sk:["Priemerné hodnotenie: "," hodnotenie"," hodnotenia","Zatiaľ žiadne hodnotenia.","Priemerné hodnotenie je dočasne nedostupné."],
+      sl:["Povprečna ocena: "," ocena"," oceni","Ocen še ni.","Povprečna ocena trenutno ni na voljo."],
+      is:["Meðaleinkunn: "," umsögn"," umsagnir","Engar einkunnir enn sem komið er.","Meðaleinkunn er tímabundið ekki tiltæk."]
+    };
+    const t = summaryLabels[currentLang] || summaryLabels.en;
     box.textContent = count
-      ? "Gemiddelde beoordeling: " + average.toFixed(1).replace(".", ",") + " / 5 (" + count + (count === 1 ? " beoordeling)" : " beoordelingen)")
-      : "Er zijn nog geen beoordelingen.";
+      ? t[0] + average.toFixed(1).replace(".", ",") + " / 5 (" + count + (count === 1 ? t[1] : t[2]) + ")"
+      : t[3];
   } catch (error) {
     box.textContent = "Gemiddelde beoordeling is tijdelijk niet beschikbaar.";
     console.warn("Tholen gemiddelde beoordeling laden mislukt:", error);
@@ -764,6 +794,7 @@ function setLang(lang){
   document.getElementById("navigateNearest").textContent=navigateLabels[lang]||navigateLabels.en;
   document.getElementById("openReview").textContent=writeReviewLabels[lang]||writeReviewLabels.en;
   const labels = commonUi[lang] || commonUi.en;
+  loadPublicRatingStats();
   document.querySelector("header .brand").textContent=labels.brand;
   document.getElementById("start").textContent=labels.start;
   document.getElementById("gpxDownload").textContent=labels.gpx;
