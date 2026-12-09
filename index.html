@@ -212,9 +212,9 @@ const ui={
  sl:["Tholen skozi čas","Sledite posneti poti in odkrivajte zgodovinsko mesto, postajo za postajo.","15 postaj · pot GPS"]
 };
 const commonUi={
- en:{start:"▶ START THE WALK",gpx:"Download GPX",fit:"Show full route",readReviews:"Read reviews",reviewsTitle:"Experiences of other walkers",reviewsIntro:"Read reviews that have been checked and approved.",footer:"The route map is based on the supplied GPS recording.",stop:"Stop",audio:"Audio",onMap:"On map"},
- fr:{start:"▶ COMMENCER LA PROMENADE",gpx:"Télécharger le GPX",fit:"Afficher l’itinéraire complet",readReviews:"Lire les avis",reviewsTitle:"Expériences d’autres promeneurs",reviewsIntro:"Lisez les avis qui ont été vérifiés et approuvés.",footer:"La carte de l’itinéraire est basée sur l’enregistrement GPS fourni.",stop:"Étape",audio:"Audio",onMap:"Sur la carte"},
- nl:{start:"▶ START DE WANDELING",gpx:"GPX downloaden",fit:"Route volledig tonen",readReviews:"Lees reviews",reviewsTitle:"Ervaringen van andere wandelaars",reviewsIntro:"Lees reviews die zijn gecontroleerd en goedgekeurd.",footer:"De routekaart is gebaseerd op de aangeleverde GPS-opname.",stop:"Halte",audio:"Audio",onMap:"Op kaart"}
+ en:{brand:"Historical Tholen Audio Walk",start:"▶ START THE WALK",gpx:"Download GPX",fit:"Show full route",readReviews:"Read reviews",reviewsTitle:"Experiences of other walkers",reviewsIntro:"Read reviews that have been checked and approved.",footer:"The route map is based on the supplied GPS recording.",stop:"Stop",audio:"Audio",onMap:"On map"},
+ fr:{brand:"Promenade audio historique de Tholen",start:"▶ COMMENCER LA PROMENADE",gpx:"Télécharger le GPX",fit:"Afficher l’itinéraire complet",readReviews:"Lire les avis",reviewsTitle:"Expériences d’autres promeneurs",reviewsIntro:"Lisez les avis qui ont été vérifiés et approuvés.",footer:"La carte de l’itinéraire est basée sur l’enregistrement GPS fourni.",stop:"Étape",audio:"Audio",onMap:"Sur la carte"},
+ nl:{brand:"Historische Audiowandeling Tholen",start:"▶ START DE WANDELING",gpx:"GPX downloaden",fit:"Route volledig tonen",readReviews:"Lees reviews",reviewsTitle:"Ervaringen van andere wandelaars",reviewsIntro:"Lees reviews die zijn gecontroleerd en goedgekeurd.",footer:"De routekaart is gebaseerd op de aangeleverde GPS-opname.",stop:"Halte",audio:"Audio",onMap:"Op kaart"}
 };
 const writeReviewLabels={nl:"Schrijf een review",en:"Write a review",de:"Rezension schreiben",fr:"Écrire un avis",fi:"Kirjoita arvostelu",sv:"Skriv en recension",no:"Skriv en anmeldelse",da:"Skriv en anmeldelse",is:"Skrifa umsögn",es:"Escribir una reseña",it:"Scrivi una recensione",pt:"Escrever uma avaliação",pl:"Napisz opinię",cs:"Napsat recenzi",hu:"Írjon véleményt",ro:"Scrie o recenzie",gr:"Γράψτε μια κριτική",tr:"Yorum yazın",ar:"اكتب مراجعة",bg:"Напишете отзив",hr:"Napišite recenziju",et:"Kirjuta arvustus",ga:"Scríobh léirmheas",lv:"Uzrakstīt atsauksmi",lt:"Parašyti atsiliepimą",mt:"Ikteb reviżjoni",sk:"Napísať recenziu",sl:"Napišite oceno"};
 const navigateLabels={
@@ -764,6 +764,7 @@ function setLang(lang){
   document.getElementById("navigateNearest").textContent=navigateLabels[lang]||navigateLabels.en;
   document.getElementById("openReview").textContent=writeReviewLabels[lang]||writeReviewLabels.en;
   const labels = commonUi[lang] || commonUi.en;
+  document.querySelector("header .brand").textContent=labels.brand;
   document.getElementById("start").textContent=labels.start;
   document.getElementById("gpxDownload").textContent=labels.gpx;
   document.getElementById("fit").textContent=labels.fit;
