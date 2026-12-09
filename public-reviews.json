@@ -1,8 +1,8 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-08T14:34:27.668Z",
+  "updatedAt": "2026-12-09T00:59:38.228Z",
   "stats": {
-    "count": 60,
+    "count": 61,
     "average": 3.1
   },
   "reviews": [
@@ -12,6 +12,13 @@
       "translation": "Test 10.2",
       "rating": 5,
       "date": "7-12-2026 21:06:33"
+    },
+    {
+      "lang": "nl",
+      "text": "Test 10.3",
+      "translation": "Test 10.3",
+      "rating": 4,
+      "date": "8-12-2026 16:55:56"
     }
   ]
 }
