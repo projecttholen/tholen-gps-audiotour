@@ -125,10 +125,10 @@ footer{padding:22px 14px 40px;text-align:center;font-size:12px;opacity:.65}
     <div class="actions">
       <button class="btn startbtn" id="start">▶ START DE WANDELING</button>
       <button class="btn" id="navigateNearest" type="button">Navigeer naar dichtstbijzijnde halte</button>
-      <a class="btn" href="Gps_Audio_Stadswandeling_.gpx" download>GPX downloaden</a>
+      <a class="btn" id="gpxDownload" href="Gps_Audio_Stadswandeling_.gpx" download>GPX downloaden</a>
       <button class="btn" id="fit">Route volledig tonen</button>
       <button class="btn" id="openReview" type="button">Schrijf een review</button>
-      <button class="btn" type="button" onclick="document.getElementById('publicReviews').scrollIntoView({behavior:'smooth'})">Lees reviews</button>
+      <button class="btn" type="button" onclick="document.getElementById('publicReviews').scrollIntoView({behavior:'smooth'})" id="readReviews">Lees reviews</button>
     </div>
   </section>
   <div id="map"></div>
@@ -210,6 +210,11 @@ const ui={
  mt:["Tholen matul iż-żmien","Segwi r-rotta rreġistrata u skopri l-belt storika, waqfa wara l-oħra.","15-il waqfa · rotta GPS"],
  sk:["Tholen v priebehu času","Sledujte zaznamenanú trasu a objavujte historické mesto zastávku po zastávke.","15 zastávok · GPS trasa"],
  sl:["Tholen skozi čas","Sledite posneti poti in odkrivajte zgodovinsko mesto, postajo za postajo.","15 postaj · pot GPS"]
+};
+const commonUi={
+ en:{start:"▶ START THE WALK",gpx:"Download GPX",fit:"Show full route",readReviews:"Read reviews",reviewsTitle:"Experiences of other walkers",reviewsIntro:"Read reviews that have been checked and approved.",footer:"The route map is based on the supplied GPS recording.",stop:"Stop",audio:"Audio",onMap:"On map"},
+ fr:{start:"▶ COMMENCER LA PROMENADE",gpx:"Télécharger le GPX",fit:"Afficher l’itinéraire complet",readReviews:"Lire les avis",reviewsTitle:"Expériences d’autres promeneurs",reviewsIntro:"Lisez les avis qui ont été vérifiés et approuvés.",footer:"La carte de l’itinéraire est basée sur l’enregistrement GPS fourni.",stop:"Étape",audio:"Audio",onMap:"Sur la carte"},
+ nl:{start:"▶ START DE WANDELING",gpx:"GPX downloaden",fit:"Route volledig tonen",readReviews:"Lees reviews",reviewsTitle:"Ervaringen van andere wandelaars",reviewsIntro:"Lees reviews die zijn gecontroleerd en goedgekeurd.",footer:"De routekaart is gebaseerd op de aangeleverde GPS-opname.",stop:"Halte",audio:"Audio",onMap:"Op kaart"}
 };
 const writeReviewLabels={nl:"Schrijf een review",en:"Write a review",de:"Rezension schreiben",fr:"Écrire un avis",fi:"Kirjoita arvostelu",sv:"Skriv en recension",no:"Skriv en anmeldelse",da:"Skriv en anmeldelse",is:"Skrifa umsögn",es:"Escribir una reseña",it:"Scrivi una recensione",pt:"Escrever uma avaliação",pl:"Napisz opinię",cs:"Napsat recenzi",hu:"Írjon véleményt",ro:"Scrie o recenzie",gr:"Γράψτε μια κριτική",tr:"Yorum yazın",ar:"اكتب مراجعة",bg:"Напишете отзив",hr:"Napišite recenziju",et:"Kirjuta arvustus",ga:"Scríobh léirmheas",lv:"Uzrakstīt atsauksmi",lt:"Parašyti atsiliepimą",mt:"Ikteb reviżjoni",sk:"Napísať recenziu",sl:"Napišite oceno"};
 const navigateLabels={
@@ -758,6 +763,14 @@ function setLang(lang){
   document.getElementById("subtitle").textContent=homeText[2];
   document.getElementById("navigateNearest").textContent=navigateLabels[lang]||navigateLabels.en;
   document.getElementById("openReview").textContent=writeReviewLabels[lang]||writeReviewLabels.en;
+  const labels = commonUi[lang] || commonUi.en;
+  document.getElementById("start").textContent=labels.start;
+  document.getElementById("gpxDownload").textContent=labels.gpx;
+  document.getElementById("fit").textContent=labels.fit;
+  document.getElementById("readReviews").textContent=labels.readReviews;
+  document.getElementById("publicReviewsTitle").textContent=labels.reviewsTitle;
+  document.getElementById("reviewsIntro").textContent=labels.reviewsIntro;
+  document.querySelector("footer").textContent=labels.footer;
   updateFeedbackLabels();
   renderStops();
 }
@@ -780,7 +793,7 @@ async function renderStops(){
   for(const s of ROUTE_MAP_DATA.stops){
     const card=document.createElement("article");
     card.className="card";
-    card.innerHTML=`<div class="stophead"><div class="num">${s.nr}</div><div><div class="stoptitle">${s.title}</div><div class="small">Stop ${s.nr}</div></div></div><div class="small text">Tekst wordt geladen...</div><div class="stop-actions"><button class="btn play">Audio</button><button class="btn kaart">Op kaart</button></div>`;
+    card.innerHTML=`<div class="stophead"><div class="num">${s.nr}</div><div><div class="stoptitle">${s.title}</div><div class="small">${(commonUi[currentLang]||commonUi.en).stop} ${s.nr}</div></div></div><div class="small text">Tekst wordt geladen...</div><div class="stop-actions"><button class="btn play">${(commonUi[currentLang]||commonUi.en).audio}</button><button class="btn kaart">${(commonUi[currentLang]||commonUi.en).onMap}</button></div>`;
     box.appendChild(card);
     cards.push([s,card]);
     card.querySelector(".kaart").onclick=()=>{map.setView([s.lat,s.lon],18);stopMarkers[s.nr-1].openPopup();window.scrollTo({top:0,behavior:"smooth"})};
