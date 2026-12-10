@@ -48,6 +48,9 @@ header{padding:18px 18px 12px;background:var(--white);border-bottom:1px solid va
 #routeChoice{margin:0 0 18px;padding:16px;border:2px solid var(--ink);border-radius:14px;background:#fff;text-align:center}
 #routeChoice[hidden]{display:none!important}
 #routeChoice p{margin:0 0 12px;font-weight:650;font-size:17px}
+#routeChoicePrevious{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+#routeChoicePrevious[hidden]{display:none!important}
+#routeChoicePrevious p{margin:0 0 12px;font-weight:650;font-size:17px}
 .route-choice-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .route-choice-actions button{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--ink);font:inherit;font-weight:650;cursor:pointer}
 #continueRoute{background:var(--ink);color:#fff}
@@ -116,6 +119,13 @@ footer{padding:22px 14px 40px;text-align:center;font-size:12px;opacity:.65}
       <div class="route-choice-actions">
         <button id="continueRoute" type="button">Verdergaan waar ik gebleven was</button>
         <button id="restartRoute" type="button">Opnieuw starten</button>
+      </div>
+      <div id="routeChoicePrevious" lang="nl" hidden>
+        <p id="routeChoicePreviousText"></p>
+        <div class="route-choice-actions">
+          <button id="continueRoutePrevious" type="button"></button>
+          <button id="restartRoutePrevious" type="button"></button>
+        </div>
       </div>
     </div>
   </div>
@@ -1012,9 +1022,41 @@ const routeChoice = document.getElementById("routeChoice");
 let walkStarted = false;
 let routeDecision = "continue";
 let savedWalkView = null;
+let languageBeforeSwitch = "nl";
+const routeChoiceTranslations = {
+ nl:["U bent al onderweg. Wilt u verdergaan waar u gebleven was of de wandeling opnieuw starten?","Verdergaan waar ik gebleven was","Opnieuw starten"],
+ en:["You are already on your walk. Would you like to continue where you left off or start the walk again?","Continue where I left off","Start again"],
+ de:["Sie sind bereits unterwegs. Möchten Sie dort weitermachen, wo Sie aufgehört haben, oder den Rundgang neu starten?","Dort weitermachen, wo ich aufgehört habe","Neu starten"],
+ fr:["Vous avez déjà commencé la promenade. Voulez-vous reprendre là où vous vous êtes arrêté ou recommencer la promenade ?","Reprendre là où je me suis arrêté","Recommencer"],
+ fi:["Olet jo aloittanut kävelyn. Haluatko jatkaa siitä, mihin jäit, vai aloittaa kävelyn uudelleen?","Jatka siitä, mihin jäin","Aloita uudelleen"],
+ sv:["Du har redan påbörjat promenaden. Vill du fortsätta där du slutade eller börja om promenaden?","Fortsätt där jag slutade","Börja om"],
+ no:["Du har allerede startet turen. Vil du fortsette der du slapp, eller starte turen på nytt?","Fortsett der jeg slapp","Start på nytt"],
+ da:["Du er allerede begyndt på turen. Vil du fortsætte, hvor du slap, eller starte turen forfra?","Fortsæt, hvor jeg slap","Start forfra"],
+ is:["Þú ert þegar byrjuð/byrjaður á göngunni. Viltu halda áfram þar sem frá var horfið eða byrja gönguna aftur?","Halda áfram þar sem frá var horfið","Byrja aftur"],
+ es:["Ya has comenzado el recorrido. ¿Quieres continuar donde lo dejaste o empezar el paseo de nuevo?","Continuar donde lo dejé","Empezar de nuevo"],
+ it:["Hai già iniziato il percorso. Vuoi continuare da dove eri rimasto oppure ricominciare la passeggiata?","Continua da dove mi ero fermato","Ricomincia"],
+ pt:["Já começou o passeio. Quer continuar de onde parou ou recomeçar o percurso?","Continuar de onde parei","Recomeçar"],
+ pl:["Spacer już się rozpoczął. Czy chcesz kontynuować od miejsca, w którym przerwano, czy rozpocząć spacer od nowa?","Kontynuuj od miejsca, w którym przerwałem","Zacznij od nowa"],
+ cs:["Procházku jste již zahájili. Chcete pokračovat tam, kde jste skončili, nebo začít znovu?","Pokračovat tam, kde jsem skončil","Začít znovu"],
+ hu:["A séta már elkezdődött. Szeretné ott folytatni, ahol abbahagyta, vagy újrakezdeni a sétát?","Folytatás ott, ahol abbahagytam","Újrakezdés"],
+ ro:["Ați început deja plimbarea. Doriți să continuați de unde ați rămas sau să o luați de la capăt?","Continuă de unde am rămas","Începe din nou"],
+ gr:["Έχετε ήδη ξεκινήσει τη διαδρομή. Θέλετε να συνεχίσετε από εκεί που σταματήσατε ή να ξεκινήσετε ξανά;","Συνέχεια από εκεί που σταμάτησα","Έναρξη ξανά"],
+ tr:["Yürüyüşe zaten başladınız. Kaldığınız yerden devam etmek mi, yoksa yürüyüşü yeniden başlatmak mı istersiniz?","Kaldığım yerden devam et","Yeniden başlat"],
+ ar:["لقد بدأت الجولة بالفعل. هل تريد المتابعة من حيث توقفت أم بدء الجولة من جديد؟","المتابعة من حيث توقفت","البدء من جديد"],
+ bg:["Вече сте започнали разходката. Искате ли да продължите оттам, докъдето сте стигнали, или да започнете отначало?","Продължи оттам, докъдето стигнах","Започни отначало"],
+ hr:["Već ste započeli šetnju. Želite li nastaviti tamo gdje ste stali ili ponovno započeti šetnju?","Nastavi gdje sam stao","Započni ponovno"],
+ et:["Olete juba jalutuskäiku alustanud. Kas soovite jätkata sealt, kus pooleli jäite, või alustada uuesti?","Jätka sealt, kus pooleli jäin","Alusta uuesti"],
+ ga:["Tá an tsiúlóid tosaithe agat cheana féin. Ar mhaith leat leanúint ón áit ar stop tú nó tosú arís?","Lean ar aghaidh ón áit ar stop mé","Tosaigh arís"],
+ lv:["Jūs jau esat sācis pastaigu. Vai vēlaties turpināt no vietas, kur apstājāties, vai sākt pastaigu no jauna?","Turpināt no vietas, kur apstājos","Sākt no jauna"],
+ lt:["Jūs jau pradėjote pasivaikščiojimą. Ar norite tęsti nuo tos vietos, kur baigėte, ar pradėti iš naujo?","Tęsti nuo tos vietos, kur baigiau","Pradėti iš naujo"],
+ mt:["Diġà bdejt il-mixja. Trid tkompli minn fejn ħallejt jew terġa’ tibda l-mixja?","Kompli minn fejn ħallejt","Erġa’ ibda"],
+ sk:["Prechádzku ste už začali. Chcete pokračovať tam, kde ste skončili, alebo začať prechádzku znova?","Pokračovať tam, kde som skončil","Začať znova"],
+ sl:["Sprehod ste že začeli. Želite nadaljevati tam, kjer ste končali, ali začeti znova?","Nadaljuj tam, kjer sem končal","Začni znova"]
+};
 
 function returnToLanguageGate() {
   if (!document.body.classList.contains("language-selected")) return;
+  languageBeforeSwitch = currentLang || "nl";
   const center = map.getCenter();
   savedWalkView = {
     lat: center.lat,
@@ -1031,6 +1073,13 @@ function returnToLanguageGate() {
   languageGate.hidden = false;
   routeChoice.hidden = false;
   languageChoices.hidden = true;
+  const previous = routeChoiceTranslations[languageBeforeSwitch] || routeChoiceTranslations.en;
+  const previousBox = document.getElementById("routeChoicePrevious");
+  previousBox.lang = languageBeforeSwitch;
+  document.getElementById("routeChoicePreviousText").textContent = previous[0];
+  document.getElementById("continueRoutePrevious").textContent = previous[1];
+  document.getElementById("restartRoutePrevious").textContent = previous[2];
+  previousBox.hidden = false;
 }
 
 document.getElementById("continueRoute").addEventListener("click", () => {
@@ -1044,6 +1093,12 @@ document.getElementById("restartRoute").addEventListener("click", () => {
   gpsFirstFix = true;
   routeChoice.hidden = true;
   languageChoices.hidden = false;
+});
+document.getElementById("continueRoutePrevious").addEventListener("click", () => {
+  document.getElementById("continueRoute").click();
+});
+document.getElementById("restartRoutePrevious").addEventListener("click", () => {
+  document.getElementById("restartRoute").click();
 });
 
 LANGS.forEach(([code,name,voice,flag]) => {
