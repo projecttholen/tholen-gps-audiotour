@@ -16,9 +16,9 @@ header{padding:18px 18px 12px;background:var(--white);border-bottom:1px solid va
 .lang-current{display:none}
 .lang-options{display:flex;flex-wrap:wrap;gap:7px}
 .lang-arrow{font-size:11px;opacity:.75}
-.lang-help-inline{font-size:12px;font-weight:500;white-space:normal;margin-left:5px;opacity:.85}
-.lang-hint-mobile{display:none;font-size:12px;line-height:1.35;align-items:center;gap:5px;max-width:100%;white-space:normal}
-.lang-hint-arrow{font-size:17px;font-weight:700;flex:none}
+.lang-help-inline{font-size:15px;font-weight:650;white-space:normal;margin-left:7px;opacity:1}
+.lang-hint-mobile{display:none;font-size:15px;font-weight:600;line-height:1.4;align-items:center;gap:8px;max-width:100%;white-space:normal}
+.lang-hint-arrow{font-size:27px;font-weight:900;line-height:1;flex:none;color:var(--ink)}
 @media(max-width:799px){
   .langbar{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0 2px}
   .lang-current{display:flex;width:max-content;min-width:150px;justify-content:center;flex:none}
@@ -859,10 +859,10 @@ function setLang(lang){
   const chosen=LANGS.find(x=>x[0]===lang)||LANGS[0];
   const hint=languageHints[lang]||languageHints.en;
   currentLangButton.innerHTML=`<span class="flag ${chosen[0]}" aria-hidden="true"></span><span>${chosen[1]}</span><span class="lang-arrow">▾</span>`;
-  langHintMobile.innerHTML=`<span class="lang-hint-arrow" aria-hidden="true">→</span><span>${hint}</span>`;
+  langHintMobile.innerHTML=`<span class="lang-hint-arrow" aria-hidden="true">⬅</span><span>${hint}</span>`;
   document.querySelectorAll(".lang-options .lang").forEach(b=>{
     const item=LANGS.find(x=>x[0]===b.dataset.lang);
-    b.innerHTML=`<span class="flag ${item[0]}" aria-hidden="true"></span><span>${item[1]}</span>${item[0]===lang?`<span class="lang-help-inline">→ ${hint}</span>`:""}`;
+    b.innerHTML=`<span class="flag ${item[0]}" aria-hidden="true"></span><span>${item[1]}</span>${item[0]===lang?`<span class="lang-help-inline">⬅ ${hint}</span>`:""}`;
   });
   const homeText=ui[lang]||ui.en;
   document.getElementById("title").textContent=homeText[0];
