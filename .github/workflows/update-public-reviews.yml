@@ -1,3 +1,4 @@
+# Trigger review sync on workflow changes
 name: Update openbare Tholen-reviews
 
 on:
