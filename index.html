@@ -244,9 +244,11 @@ const commonUi={
 const writeReviewLabels={nl:"Schrijf een review",en:"Write a review",de:"Rezension schreiben",fr:"Écrire un avis",fi:"Kirjoita arvostelu",sv:"Skriv en recension",no:"Skriv en anmeldelse",da:"Skriv en anmeldelse",is:"Skrifa umsögn",es:"Escribir una reseña",it:"Scrivi una recensione",pt:"Escrever uma avaliação",pl:"Napisz opinię",cs:"Napsat recenzi",hu:"Írjon véleményt",ro:"Scrie o recenzie",gr:"Γράψτε μια κριτική",tr:"Yorum yazın",ar:"اكتب مراجعة",bg:"Напишете отзив",hr:"Napišite recenziju",et:"Kirjuta arvustus",ga:"Scríobh léirmheas",lv:"Uzrakstīt atsauksmi",lt:"Parašyti atsiliepimą",mt:"Ikteb reviżjoni",sk:"Napísať recenziu",sl:"Napišite oceno"};
 const navigateLabels={
  nl:"Navigeer naar dichtstbijzijnde halte",en:"Navigate to nearest stop",de:"Zur nächsten Haltestelle navigieren",fr:"Naviguer vers l’arrêt le plus proche",
- es:"Navegar a la parada más cercana",it:"Naviga alla fermata più vicina",pt:"Navegar para a paragem mais próxima",ga:"Téigh chuig an stad is gaire",et:"Navigeeri lähima peatuseni",da:"Naviger til nærmeste stop",no:"Naviger til nærmeste stopp",sv:"Navigera till närmaste stopp",fi:"Navigoi lähimmälle pysäkille",pl:"Nawiguj do najbliższego przystanku",cs:"Navigovat k nejbližší zastávce",hr:"Navigirajte do najbliže postaje",hu:"Navigálás a legközelebbi megállóhoz",ro:"Navighează către cea mai apropiată oprire",ar:"انتقل إلى أقرب محطة",bg:"Навигирайте до най-близката спирка",gr:"Πλοήγηση στην πλησιέστερη στάση",tr:"En yakın durağa git",lv:"Naviģēt uz tuvāko pieturu"
+ es:"Navegar a la parada más cercana",it:"Naviga alla fermata più vicina",pt:"Navegar para a paragem mais próxima",ga:"Téigh chuig an stad is gaire",et:"Navigeeri lähima peatuseni",da:"Naviger til nærmeste stop",no:"Naviger til nærmeste stopp",sv:"Navigera till närmaste stopp",fi:"Navigoi lähimmälle pysäkille",pl:"Nawiguj do najbliższego przystanku",cs:"Navigovat k nejbližší zastávce",hr:"Navigirajte do najbliže postaje",hu:"Navigálás a legközelebbi megállóhoz",ro:"Navighează către cea mai apropiată oprire",ar:"انتقل إلى أقرب محطة",bg:"Навигирайте до най-близката спирка",gr:"Πλοήγηση στην πλησιέστερη στάση",tr:"En yakın durağa git",lv:"Naviģēt uz tuvāko pieturu",lt:"Naviguoti į artimiausią stotelę"
 };
 let currentLang="nl";
+const stopTitleTranslations={lt:{15:"Grįžti į uostą"}};
+function getStopTitle(stop,lang=currentLang){return (stopTitleTranslations[lang]||{})[stop.nr]||stop.title;}
 const map=L.map("map",{zoomControl:true}).setView([51.5318,4.2208],16);
 L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",{maxZoom:20,subdomains:["a","b","c"],attribution:'© OpenStreetMap contributors, tiles © OSM France'}).addTo(map);
 const latlngs=ROUTE_MAP_DATA.track.map(p=>[p[0],p[1]]);
@@ -255,7 +257,7 @@ const bounds=line.getBounds();
 const stopMarkers=[];
 ROUTE_MAP_DATA.stops.forEach(s=>{
   const icon=L.divIcon({className:"",html:`<div class="marker">${s.nr}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
-  const m=L.marker([s.lat,s.lon],{icon}).addTo(map).bindPopup(`<b>${s.nr}. ${s.title}</b>`);
+  const m=L.marker([s.lat,s.lon],{icon}).addTo(map).bindPopup(`<b>${s.nr}. ${getStopTitle(s,currentLang)}</b>`);
   stopMarkers.push(m);
 });
 document.getElementById("fit").onclick=()=>map.fitBounds(bounds,{padding:[25,25]});
@@ -809,6 +811,7 @@ function setLang(lang){
   langbar.classList.remove("open");
   if(window.tholenAudio){window.tholenAudio.pause();window.tholenAudio=null;} currentLang=lang; localStorage.setItem("tholen-lang",lang);
   document.documentElement.lang=lang;
+  ROUTE_MAP_DATA.stops.forEach((s,i)=>stopMarkers[i].setPopupContent(`<b>${s.nr}. ${getStopTitle(s,lang)}</b>`));
   document.querySelectorAll(".lang-options .lang").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
   const chosen=LANGS.find(x=>x[0]===lang)||LANGS[0];
   currentLangButton.innerHTML=`<span class="flag ${chosen[0]}" aria-hidden="true"></span><span>${chosen[1]}</span><span class="lang-arrow">▾</span>`;
@@ -850,7 +853,7 @@ async function renderStops(){
   for(const s of ROUTE_MAP_DATA.stops){
     const card=document.createElement("article");
     card.className="card";
-    card.innerHTML=`<div class="stophead"><div class="num">${s.nr}</div><div><div class="stoptitle">${s.title}</div><div class="small">${(commonUi[currentLang]||commonUi.en).stop} ${s.nr}</div></div></div><div class="small text">Tekst wordt geladen...</div><div class="stop-actions"><button class="btn play">${(commonUi[currentLang]||commonUi.en).audio}</button><button class="btn kaart">${(commonUi[currentLang]||commonUi.en).onMap}</button></div>`;
+    card.innerHTML=`<div class="stophead"><div class="num">${s.nr}</div><div><div class="stoptitle">${getStopTitle(s,currentLang)}</div><div class="small">${(commonUi[currentLang]||commonUi.en).stop} ${s.nr}</div></div></div><div class="small text">Tekst wordt geladen...</div><div class="stop-actions"><button class="btn play">${(commonUi[currentLang]||commonUi.en).audio}</button><button class="btn kaart">${(commonUi[currentLang]||commonUi.en).onMap}</button></div>`;
     box.appendChild(card);
     cards.push([s,card]);
     card.querySelector(".kaart").onclick=()=>{map.setView([s.lat,s.lon],18);stopMarkers[s.nr-1].openPopup();window.scrollTo({top:0,behavior:"smooth"})};
