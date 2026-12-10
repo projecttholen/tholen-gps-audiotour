@@ -16,9 +16,14 @@ header{padding:18px 18px 12px;background:var(--white);border-bottom:1px solid va
 .lang-current{display:none}
 .lang-options{display:flex;flex-wrap:wrap;gap:7px}
 .lang-arrow{font-size:11px;opacity:.75}
+.lang-help-inline{font-size:12px;font-weight:500;white-space:normal;margin-left:5px;opacity:.85}
+.lang-hint-mobile{display:none;font-size:12px;line-height:1.35;align-items:center;gap:5px;max-width:100%;white-space:normal}
+.lang-hint-arrow{font-size:17px;font-weight:700;flex:none}
 @media(max-width:799px){
-  .langbar{position:relative;display:block;padding:10px 0 2px}
-  .lang-current{display:flex;width:max-content;min-width:150px;justify-content:center}
+  .langbar{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0 2px}
+  .lang-current{display:flex;width:max-content;min-width:150px;justify-content:center;flex:none}
+  .lang-hint-mobile{display:inline-flex;flex:1 1 190px}
+  .lang-help-inline{display:none}
   .lang-options{display:none;position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:1100;padding:8px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0002;max-height:55vh;overflow:auto}
   .langbar.open .lang-options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .langbar.open .lang-current .lang-arrow{transform:rotate(180deg)}
@@ -183,6 +188,37 @@ const LANGS = [
  ["lv","Latviešu","lv-LV","🇱🇻"],["lt","Lietuvių","lt-LT","🇱🇹"],["mt","Malti","mt-MT","🇲🇹"],
  ["sk","Slovenčina","sk-SK","🇸🇰"],["sl","Slovenščina","sl-SI","🇸🇮"]
 ];
+const languageHints={
+ nl:"Voor een andere taal: klik op de vlag.",
+ en:"For another language, click the flag.",
+ de:"Für eine andere Sprache: Klicken Sie auf die Flagge.",
+ fr:"Pour changer de langue, cliquez sur le drapeau.",
+ fi:"Vaihda kieltä napsauttamalla lippua.",
+ sv:"Klicka på flaggan för att välja ett annat språk.",
+ no:"Klikk på flagget for å velge et annet språk.",
+ da:"Klik på flaget for at vælge et andet sprog.",
+ is:"Smelltu á fánann til að velja annað tungumál.",
+ es:"Para cambiar de idioma, haz clic en la bandera.",
+ it:"Per cambiare lingua, clicca sulla bandiera.",
+ pt:"Para mudar de idioma, clique na bandeira.",
+ pl:"Aby wybrać inny język, kliknij flagę.",
+ cs:"Chcete-li změnit jazyk, klikněte na vlajku.",
+ hu:"Másik nyelv választásához kattintson a zászlóra.",
+ ro:"Pentru a schimba limba, faceți clic pe steag.",
+ gr:"Για να αλλάξετε γλώσσα, κάντε κλικ στη σημαία.",
+ tr:"Başka bir dil seçmek için bayrağa tıklayın.",
+ ar:"لاختيار لغة أخرى، اضغط على العلم.",
+ bg:"За друг език кликнете върху знамето.",
+ hr:"Za odabir drugog jezika kliknite zastavu.",
+ et:"Teise keele valimiseks klõpsake lipul.",
+ ga:"Chun teanga eile a roghnú, cliceáil ar an mbratach.",
+ lv:"Lai izvēlētos citu valodu, noklikšķiniet uz karoga.",
+ lt:"Norėdami pasirinkti kitą kalbą, spustelėkite vėliavą.",
+ mt:"Biex tagħżel lingwa oħra, ikklikkja fuq il-bandiera.",
+ sk:"Ak chcete vybrať iný jazyk, kliknite na vlajku.",
+ sl:"Za izbiro drugega jezika kliknite zastavo."
+};
+
 const ui={
  nl:["Tholen door de tijd","Volg de werkelijk gelopen route en ontdek de historische binnenstad halte voor halte.","15 haltes · route opgenomen met GPS"],
  en:["Tholen through time","Follow the actual recorded route and discover the historic town, stop by stop.","15 stops · route recorded by GPS"],
@@ -364,6 +400,10 @@ currentLangButton.className="lang lang-current";
 currentLangButton.type="button";
 currentLangButton.onclick=()=>returnToLanguageGate();
 langbar.appendChild(currentLangButton);
+const langHintMobile=document.createElement("span");
+langHintMobile.className="lang-hint-mobile";
+langHintMobile.setAttribute("aria-live","polite");
+langbar.appendChild(langHintMobile);
 const langOptions=document.createElement("div");
 langOptions.className="lang-options";
 langbar.appendChild(langOptions);
@@ -817,7 +857,13 @@ function setLang(lang){
   ROUTE_MAP_DATA.stops.forEach((s,i)=>stopMarkers[i].setPopupContent(`<b>${s.nr}. ${getStopTitle(s,lang)}</b>`));
   document.querySelectorAll(".lang-options .lang").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
   const chosen=LANGS.find(x=>x[0]===lang)||LANGS[0];
+  const hint=languageHints[lang]||languageHints.en;
   currentLangButton.innerHTML=`<span class="flag ${chosen[0]}" aria-hidden="true"></span><span>${chosen[1]}</span><span class="lang-arrow">▾</span>`;
+  langHintMobile.innerHTML=`<span class="lang-hint-arrow" aria-hidden="true">→</span><span>${hint}</span>`;
+  document.querySelectorAll(".lang-options .lang").forEach(b=>{
+    const item=LANGS.find(x=>x[0]===b.dataset.lang);
+    b.innerHTML=`<span class="flag ${item[0]}" aria-hidden="true"></span><span>${item[1]}</span>${item[0]===lang?`<span class="lang-help-inline">→ ${hint}</span>`:""}`;
+  });
   const homeText=ui[lang]||ui.en;
   document.getElementById("title").textContent=homeText[0];
   document.getElementById("intro").textContent=homeText[1];
