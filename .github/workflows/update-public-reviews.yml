@@ -2,6 +2,9 @@ name: Update openbare Tholen-reviews
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/update-public-reviews.yml"
   schedule:
     - cron: "*/5 * * * *"
 
