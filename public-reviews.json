@@ -1,31 +1,24 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-10T20:27:20.221Z",
+  "updatedAt": "2026-12-10T21:25:16.031Z",
   "stats": {
-    "count": 3,
-    "average": 4.7
+    "count": 2,
+    "average": 4.5
   },
   "reviews": [
-    {
-      "lang": "nl",
-      "text": "Test 200",
-      "translation": "Test 200",
-      "rating": 5,
-      "date": "10-12-2026 17:09:00"
-    },
-    {
-      "lang": "nl",
-      "text": "test 201",
-      "translation": "test 201",
-      "rating": 5,
-      "date": "10-12-2026 17:24:40"
-    },
     {
       "lang": "nl",
       "text": "Test 103",
       "translation": "Test 103",
       "rating": 4,
       "date": "10-12-2026 20:13:15"
+    },
+    {
+      "lang": "en",
+      "text": "It is wonderfull",
+      "translation": "Het is geweldig.",
+      "rating": 5,
+      "date": "10-12-2026 21:41:39"
     }
   ]
 }
