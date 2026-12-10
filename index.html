@@ -484,22 +484,37 @@ const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbznlT
 const PUBLIC_REVIEWS_WEB_APP_URL = GOOGLE_SHEETS_WEB_APP_URL;
 
 async function loadPublicReviewsData() {
-  // Haal altijd eerst de actuele goedgekeurde beoordelingen op bij de reviewserver.
-  // De statische GitHub-kopie kan achterlopen en wordt daarom alleen als terugval gebruikt.
+  // Gebruik de iframe-verbinding als eerste route. Apps Script ContentService
+  // stuurt JSONP-verzoeken via een redirect door; mobiele browsers kunnen die
+  // redirect blokkeren of als scriptfout behandelen.
   try {
     const [stats, reviews] = await Promise.all([
-      reviewJsonp({ action: "stats", _ts: Date.now() }).catch(() => loadStatsViaIframe()),
-      reviewJsonp({ action: "reviews", _ts: Date.now() }).catch(() => loadReviewsViaIframe())
+      loadStatsViaIframe(),
+      loadReviewsViaIframe()
     ]);
     if (stats && stats.ok === true && reviews && reviews.ok === true && Array.isArray(reviews.reviews)) {
       return { ok: true, stats, reviews: reviews.reviews };
     }
-    throw new Error("De reviewserver gaf geen geldige openbare gegevens terug.");
-  } catch (liveError) {
-    console.warn("Actuele reviews niet bereikbaar; probeer de laatst gepubliceerde kopie.", liveError);
+    throw new Error("De Google-reviewserver gaf via iframe geen geldige gegevens terug.");
+  } catch (iframeError) {
+    console.warn("Iframe-verbinding met Google niet gelukt; probeer JSONP.", iframeError);
   }
 
-  // Alleen bij onbereikbaarheid van de reviewserver: gebruik de laatst gepubliceerde kopie.
+  // Terugval: JSONP met nieuwe aanvraag en retries.
+  try {
+    const [stats, reviews] = await Promise.all([
+      reviewJsonp({ action: "stats", _ts: Date.now() }),
+      reviewJsonp({ action: "reviews", _ts: Date.now() })
+    ]);
+    if (stats && stats.ok === true && reviews && reviews.ok === true && Array.isArray(reviews.reviews)) {
+      return { ok: true, stats, reviews: reviews.reviews };
+    }
+    throw new Error("De Google-reviewserver gaf via JSONP geen geldige gegevens terug.");
+  } catch (jsonpError) {
+    console.warn("Live Google-gegevens niet bereikbaar; probeer de laatst gepubliceerde kopie.", jsonpError);
+  }
+
+  // Alleen als beide live verbindingen mislukken: laatst gepubliceerde kopie.
   const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
   if (!response.ok) throw new Error("De openbare reviewgegevens konden niet worden geladen.");
   const data = await response.json();
