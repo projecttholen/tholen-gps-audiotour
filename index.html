@@ -247,7 +247,7 @@ const navigateLabels={
  es:"Navegar a la parada más cercana",it:"Naviga alla fermata più vicina",pt:"Navegar para a paragem mais próxima",ga:"Téigh chuig an stad is gaire",et:"Navigeeri lähima peatuseni",da:"Naviger til nærmeste stop",no:"Naviger til nærmeste stopp",sv:"Navigera till närmaste stopp",fi:"Navigoi lähimmälle pysäkille",pl:"Nawiguj do najbliższego przystanku",cs:"Navigovat k nejbližší zastávce",hr:"Navigirajte do najbliže postaje",hu:"Navigálás a legközelebbi megállóhoz",ro:"Navighează către cea mai apropiată oprire",ar:"انتقل إلى أقرب محطة",bg:"Навигирайте до най-близката спирка",gr:"Πλοήγηση στην πλησιέστερη στάση",tr:"En yakın durağa git",lv:"Naviģēt uz tuvāko pieturu",lt:"Naviguoti į artimiausią stotelę",mt:"Mur lejn l-eqreb waqfa",sk:"Navigovať k najbližšej zastávke",sl:"Navigiraj do najbližje postaje"
 };
 let currentLang="nl";
-const stopTitleTranslations={lt:{15:"Grįžti į uostą"}};
+const stopTitleTranslations={lt:{15:"Grįžti į uostą"},ar:{15:"العودة إلى الميناء"}};
 function getStopTitle(stop,lang=currentLang){return (stopTitleTranslations[lang]||{})[stop.nr]||stop.title;}
 const map=L.map("map",{zoomControl:true}).setView([51.5318,4.2208],16);
 L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",{maxZoom:20,subdomains:["a","b","c"],attribution:'© OpenStreetMap contributors, tiles © OSM France'}).addTo(map);
@@ -488,6 +488,7 @@ async function loadPublicRatingStats() {
       mt:["Klassifikazzjoni medja: "," reviżjoni"," reviżjonijiet","Għad m’hemmx klassifikazzjonijiet.","Il-klassifikazzjoni medja mhijiex disponibbli temporanjament."],
       sk:["Priemerné hodnotenie: "," hodnotenie"," hodnotenia","Zatiaľ žiadne hodnotenia.","Priemerné hodnotenie je dočasne nedostupné."],
       sl:["Povprečna ocena: "," ocena"," oceni","Ocen še ni.","Povprečna ocena trenutno ni na voljo."],
+      ar:["متوسط التقييم: "," تقييم"," تقييمات","لا توجد تقييمات بعد.","متوسط التقييم غير متاح مؤقتًا."],
       is:["Meðaleinkunn: "," umsögn"," umsagnir","Engar einkunnir enn sem komið er.","Meðaleinkunn er tímabundið ekki tiltæk."]
     };
     const t = summaryLabels[currentLang] || summaryLabels.en;
