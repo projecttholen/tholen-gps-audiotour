@@ -1079,7 +1079,8 @@ function returnToLanguageGate() {
   document.getElementById("routeChoicePreviousText").textContent = previous[0];
   document.getElementById("continueRoutePrevious").textContent = previous[1];
   document.getElementById("restartRoutePrevious").textContent = previous[2];
-  previousBox.hidden = false;
+  // Nederlands staat al in het oorspronkelijke blok; toon geen dubbele Nederlandse versie.
+  previousBox.hidden = languageBeforeSwitch === "nl";
 }
 
 document.getElementById("continueRoute").addEventListener("click", () => {
