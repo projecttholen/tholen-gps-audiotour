@@ -484,26 +484,29 @@ const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbznlT
 const PUBLIC_REVIEWS_WEB_APP_URL = GOOGLE_SHEETS_WEB_APP_URL;
 
 async function loadPublicReviewsData() {
-  // Voorkeur: statische GitHub Pages-kopie, zodat mobiele browsers Google niet hoeven te benaderen.
+  // Haal altijd eerst de actuele goedgekeurde beoordelingen op bij de reviewserver.
+  // De statische GitHub-kopie kan achterlopen en wordt daarom alleen als terugval gebruikt.
   try {
-    const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.ok === true && data.stats && Array.isArray(data.reviews)) return data;
+    const [stats, reviews] = await Promise.all([
+      reviewJsonp({ action: "stats", _ts: Date.now() }).catch(() => loadStatsViaIframe()),
+      reviewJsonp({ action: "reviews", _ts: Date.now() }).catch(() => loadReviewsViaIframe())
+    ]);
+    if (stats && stats.ok === true && reviews && reviews.ok === true && Array.isArray(reviews.reviews)) {
+      return { ok: true, stats, reviews: reviews.reviews };
     }
-  } catch (staticError) {
-    console.warn("Tholen openbare reviewkopie nog niet beschikbaar; oude verbinding wordt geprobeerd.", staticError);
+    throw new Error("De reviewserver gaf geen geldige openbare gegevens terug.");
+  } catch (liveError) {
+    console.warn("Actuele reviews niet bereikbaar; probeer de laatst gepubliceerde kopie.", liveError);
   }
 
-  // Terugval zolang de eerste automatische publicatie nog niet is uitgevoerd.
-  const [stats, reviews] = await Promise.all([
-    reviewJsonp({ action: "stats", _ts: Date.now() }).catch(() => loadStatsViaIframe()),
-    reviewJsonp({ action: "reviews", _ts: Date.now() }).catch(() => loadReviewsViaIframe())
-  ]);
-  if (!stats || stats.ok !== true || !reviews || reviews.ok !== true || !Array.isArray(reviews.reviews)) {
-    throw new Error("De openbare reviewgegevens zijn nog niet bijgewerkt.");
+  // Alleen bij onbereikbaarheid van de reviewserver: gebruik de laatst gepubliceerde kopie.
+  const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
+  if (!response.ok) throw new Error("De openbare reviewgegevens konden niet worden geladen.");
+  const data = await response.json();
+  if (!data || data.ok !== true || !data.stats || !Array.isArray(data.reviews)) {
+    throw new Error("De openbare reviewkopie is ongeldig.");
   }
-  return { ok: true, stats, reviews: reviews.reviews };
+  return data;
 }
 
 async function loadPublicRatingStats() {
