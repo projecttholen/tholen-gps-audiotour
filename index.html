@@ -484,44 +484,26 @@ const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbznlT
 const PUBLIC_REVIEWS_WEB_APP_URL = GOOGLE_SHEETS_WEB_APP_URL;
 
 async function loadPublicReviewsData() {
-  // Gebruik de iframe-verbinding als eerste route. Apps Script ContentService
-  // stuurt JSONP-verzoeken via een redirect door; mobiele browsers kunnen die
-  // redirect blokkeren of als scriptfout behandelen.
+  // Voorkeur: statische GitHub Pages-kopie, zodat mobiele browsers Google niet hoeven te benaderen.
   try {
-    const [stats, reviews] = await Promise.all([
-      loadStatsViaIframe(),
-      loadReviewsViaIframe()
-    ]);
-    if (stats && stats.ok === true && reviews && reviews.ok === true && Array.isArray(reviews.reviews)) {
-      return { ok: true, stats, reviews: reviews.reviews };
+    const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      if (data && data.ok === true && data.stats && Array.isArray(data.reviews)) return data;
     }
-    throw new Error("De Google-reviewserver gaf via iframe geen geldige gegevens terug.");
-  } catch (iframeError) {
-    console.warn("Iframe-verbinding met Google niet gelukt; probeer JSONP.", iframeError);
+  } catch (staticError) {
+    console.warn("Tholen openbare reviewkopie nog niet beschikbaar; oude verbinding wordt geprobeerd.", staticError);
   }
 
-  // Terugval: JSONP met nieuwe aanvraag en retries.
-  try {
-    const [stats, reviews] = await Promise.all([
-      reviewJsonp({ action: "stats", _ts: Date.now() }),
-      reviewJsonp({ action: "reviews", _ts: Date.now() })
-    ]);
-    if (stats && stats.ok === true && reviews && reviews.ok === true && Array.isArray(reviews.reviews)) {
-      return { ok: true, stats, reviews: reviews.reviews };
-    }
-    throw new Error("De Google-reviewserver gaf via JSONP geen geldige gegevens terug.");
-  } catch (jsonpError) {
-    console.warn("Live Google-gegevens niet bereikbaar; probeer de laatst gepubliceerde kopie.", jsonpError);
+  // Terugval zolang de eerste automatische publicatie nog niet is uitgevoerd.
+  const [stats, reviews] = await Promise.all([
+    reviewJsonp({ action: "stats", _ts: Date.now() }).catch(() => loadStatsViaIframe()),
+    reviewJsonp({ action: "reviews", _ts: Date.now() }).catch(() => loadReviewsViaIframe())
+  ]);
+  if (!stats || stats.ok !== true || !reviews || reviews.ok !== true || !Array.isArray(reviews.reviews)) {
+    throw new Error("De openbare reviewgegevens zijn nog niet bijgewerkt.");
   }
-
-  // Alleen als beide live verbindingen mislukken: laatst gepubliceerde kopie.
-  const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
-  if (!response.ok) throw new Error("De openbare reviewgegevens konden niet worden geladen.");
-  const data = await response.json();
-  if (!data || data.ok !== true || !data.stats || !Array.isArray(data.reviews)) {
-    throw new Error("De openbare reviewkopie is ongeldig.");
-  }
-  return data;
+  return { ok: true, stats, reviews: reviews.reviews };
 }
 
 async function loadPublicRatingStats() {
