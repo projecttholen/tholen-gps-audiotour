@@ -1,31 +1,24 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-10T03:43:19.024Z",
+  "updatedAt": "2026-12-10T18:58:50.078Z",
   "stats": {
-    "count": 62,
-    "average": 3.1
+    "count": 2,
+    "average": 5
   },
   "reviews": [
     {
       "lang": "nl",
-      "text": "Test 10.2",
-      "translation": "Test 10.2",
+      "text": "Test 200",
+      "translation": "Test 200",
       "rating": 5,
-      "date": "7-12-2026 21:06:33"
+      "date": "10-12-2026 17:09:00"
     },
     {
-      "lang": "en",
-      "text": "I like the walk, it is very nice",
-      "translation": "Ik vind de wandeling erg leuk, het is heel aangenaam.",
+      "lang": "nl",
+      "text": "test 201",
+      "translation": "test 201",
       "rating": 5,
-      "date": "9-12-2026 13:01:15"
-    },
-    {
-      "lang": "de",
-      "text": "Was für eine schöne Strecke!",
-      "translation": "Wat een prachtige route!",
-      "rating": 5,
-      "date": "9-12-2026 14:22:10"
+      "date": "10-12-2026 17:24:40"
     }
   ]
 }
