@@ -7,7 +7,7 @@ on:
     paths:
       - ".github/workflows/update-public-reviews.yml"
   schedule:
-    - cron: "*/5 * * * *"
+  - cron: "2-57/5 * * * *"
 
 permissions:
   contents: write
