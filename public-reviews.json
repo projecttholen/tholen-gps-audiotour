@@ -1,9 +1,9 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-10T21:25:16.031Z",
+  "updatedAt": "2026-12-11T10:30:26.340Z",
   "stats": {
-    "count": 2,
-    "average": 4.5
+    "count": 3,
+    "average": 4.7
   },
   "reviews": [
     {
@@ -19,6 +19,13 @@
       "translation": "Het is geweldig.",
       "rating": 5,
       "date": "10-12-2026 21:41:39"
+    },
+    {
+      "lang": "es",
+      "text": "Voy a contar esto en España.",
+      "translation": "Ik ga dit verhaal in Spanje vertellen.",
+      "rating": 5,
+      "date": "10-12-2026 22:34:38"
     }
   ]
 }
