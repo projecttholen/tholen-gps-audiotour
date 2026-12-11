@@ -1,9 +1,9 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-11T10:30:26.340Z",
+  "updatedAt": "2026-12-11T12:03:43.792Z",
   "stats": {
-    "count": 3,
-    "average": 4.7
+    "count": 4,
+    "average": 4.5
   },
   "reviews": [
     {
@@ -26,6 +26,13 @@
       "translation": "Ik ga dit verhaal in Spanje vertellen.",
       "rating": 5,
       "date": "10-12-2026 22:34:38"
+    },
+    {
+      "lang": "fr",
+      "text": "une promenade éducative",
+      "translation": "een educatieve wandeling",
+      "rating": 4,
+      "date": "11-12-2026 12:36:52"
     }
   ]
 }
