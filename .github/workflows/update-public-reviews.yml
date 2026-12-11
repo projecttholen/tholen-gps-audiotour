@@ -1,4 +1,4 @@
-# Trigger review sync on workflow changes
+# Trigger review sync on workflow changes; retry temporary Google timeouts
 name: Update openbare Tholen-reviews
 
 on:
