@@ -862,7 +862,7 @@ document.getElementById("navigateNearest").onclick=()=>{const b=document.getElem
 
 function setLang(lang){
   langbar.classList.remove("open");
-  if(window.tholenAudio){window.tholenAudio.pause();window.tholenAudio=null;} currentLang=lang; localStorage.setItem("tholen-lang",lang);
+  if(window.tholenAudio){window.tholenAudio.pause();window.tholenAudio=null;} currentLang=lang; localStorage.setItem("tholen-lang",lang); recordLanguageUsage(lang);
   document.documentElement.lang=lang;
   ROUTE_MAP_DATA.stops.forEach((s,i)=>stopMarkers[i].setPopupContent(`<b>${s.nr}. ${getStopTitle(s,lang)}</b>`));
   document.querySelectorAll(".lang-options .lang").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
