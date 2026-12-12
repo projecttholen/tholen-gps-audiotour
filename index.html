@@ -798,9 +798,15 @@ async function reviewJsonp(params){
  }
  throw lastError || new Error("De reviewserver is niet bereikbaar.");
 }
+function getAnonymousVisitorId(){
+  let id=localStorage.getItem("tholen-anonymous-visitor-id");
+  if(!id){id="visitor_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,12);localStorage.setItem("tholen-anonymous-visitor-id",id);}
+  return id;
+}
+
 async function submitReviewAndWait(lang,reviewText,rating){
  const requestId="review_"+Date.now().toString(36)+"_"+Math.random().toString(36).    slice(2,9);
- const payload={requestId,event:"review",lang:lang||"nl",reviewText:String(reviewText||"").trim(),rating:Number(rating)||0};
+ const payload={requestId,event:"review",lang:lang||"nl",reviewText:String(reviewText||"").trim(),rating:Number(rating)||0,visitorId:getAnonymousVisitorId()};
  try {
    const result=await reviewJsonp({action:"submit",...payload});
    if(result && result.ok===true && result.saved===true) return result;
@@ -815,7 +821,7 @@ async function submitReviewAndWait(lang,reviewText,rating){
 async function submitFeedbackAndWait(lang, rating) {
   const requestId = "feedback_" + Date.now().toString(36) +
     "_" + Math.random().toString(36).slice(2, 9);
-  const payload = {requestId,event:"feedback",lang:lang||"nl",rating:Number(rating),comment:""};
+  const payload = {requestId,event:"feedback",lang:lang||"nl",rating:Number(rating),comment:"",visitorId:getAnonymousVisitorId()};
   try {
     const result = await reviewJsonp({action:"submit", ...payload});
     if (result && result.ok === true && result.queued === true) return result;
