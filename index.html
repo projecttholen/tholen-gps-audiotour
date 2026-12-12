@@ -298,7 +298,7 @@ let currentLang="nl";
 const stopTitleTranslations={lt:{15:"Grįžti į uostą"},ar:{15:"العودة إلى الميناء"}};
 function getStopTitle(stop,lang=currentLang){return (stopTitleTranslations[lang]||{})[stop.nr]||stop.title;}
 const map=L.map("map",{zoomControl:true}).setView([51.5318,4.2208],16);
-L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",{maxZoom:20,subdomains:["a","b","c"],attribution:'© OpenStreetMap contributors, tiles © OSM France'}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const latlngs=ROUTE_MAP_DATA.track.map(p=>[p[0],p[1]]);
 const line=L.polyline(latlngs,{color:"#17322f",weight:5,opacity:.9}).addTo(map);
 const bounds=line.getBounds();
