@@ -94,7 +94,8 @@ $countVisit = true;
 if ($event === 'visit' && $visitorId !== '') {
     $lastSeen = (int)($data['visitor_last_seen'][$visitorId] ?? 0);
     $countVisit = !$lastSeen || ($now - $lastSeen) >= 10800;
-    $data['visitor_last_seen'][$visitorId] = $now;
+    // Heropeningen binnen 3 uur verlengen de oorspronkelijke wandeling niet.
+    if ($countVisit) $data['visitor_last_seen'][$visitorId] = $now;
 }
 
 if ($event === 'visit') {
