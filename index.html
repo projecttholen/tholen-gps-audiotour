@@ -834,13 +834,16 @@ async function submitFeedbackAndWait(lang, rating) {
 }
 function recordLanguageUsage(lang){
   try{
-  const now=new Date();
-  const day=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
-  const key=`tholen-lang-count-${day}-${lang}`;
-  if(localStorage.getItem(key)==="1") return;
-  localStorage.setItem(key,"1");
-  recordInGoogleSheet({event:"language",lang:lang}).catch(()=>localStorage.removeItem(key));
- }catch(e){}
+    const requestId="language_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9);
+    recordInGoogleSheet({
+      requestId:requestId,
+      event:"language",
+      lang:lang,
+      visitorId:getAnonymousVisitorId()
+    }).catch(error=>console.warn("Taalkeuze kon niet worden geregistreerd:",error));
+  }catch(e){
+    console.warn("Taalkeuze kon niet worden geregistreerd:",e);
+  }
 }
 let feedbackMode = "rating";
 function showFeedback(focusReview=false){
