@@ -1,18 +1,11 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-12T21:59:45.012Z",
+  "updatedAt": "2026-12-13T09:33:06.254Z",
   "stats": {
-    "count": 5,
-    "average": 4.4
+    "count": 4,
+    "average": 4.5
   },
   "reviews": [
-    {
-      "lang": "nl",
-      "text": "Test 103",
-      "translation": "Test 103",
-      "rating": 4,
-      "date": "10-12-2026 20:13:15"
-    },
     {
       "lang": "en",
       "text": "It is wonderfull",
@@ -33,6 +26,13 @@
       "translation": "een educatieve wandeling",
       "rating": 4,
       "date": "11-12-2026 12:36:52"
+    },
+    {
+      "lang": "nl",
+      "text": "Een mooie wandeling door het historische Tholen. Alles was goed verzorgd.",
+      "translation": "Een mooie wandeling door het historische Tholen. Alles was goed verzorgd.",
+      "rating": 4,
+      "date": "12-12-2026 22:16:19"
     }
   ]
 }
