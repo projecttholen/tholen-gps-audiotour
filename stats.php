@@ -53,6 +53,7 @@ if (!is_array($input)) $input = [];
 $event = preg_replace('/[^a-z_]/', '', (string)($input['event'] ?? 'visit'));
 $lang  = preg_replace('/[^a-z-]/', '', strtolower((string)($input['lang'] ?? 'nl')));
 if ($lang === '') $lang = 'nl';
+$visitorId = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($input['visitorId'] ?? ''));
 
 $country = strtoupper((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''));
 if (!preg_match('/^[A-Z]{2}$/', $country)) {
@@ -76,9 +77,36 @@ $raw = stream_get_contents($fp);
 $data = $raw ? json_decode($raw, true) : null;
 if (!is_array($data)) $data = ['updated'=>$today,'days'=>[]];
 if (!isset($data['days'][$today])) $data['days'][$today] = ['countries'=>[], 'languages'=>[], 'events'=>[]];
-foreach ([['countries',$country],['languages',$lang],['events',$event]] as [$group,$value]) {
-    if (!isset($data['days'][$today][$group][$value])) $data['days'][$today][$group][$value]=0;
-    $data['days'][$today][$group][$value]++;
+
+// Bewaar uitsluitend anonieme bezoekerscodes die in de afgelopen 3 uur actief waren.
+if (!isset($data['visitor_last_seen']) || !is_array($data['visitor_last_seen'])) {
+    $data['visitor_last_seen'] = [];
+}
+$now = time();
+foreach ($data['visitor_last_seen'] as $id => $lastSeen) {
+    if (!is_numeric($lastSeen) || ($now - (int)$lastSeen) >= 10800) {
+        unset($data['visitor_last_seen'][$id]);
+    }
+}
+
+// Een heropening binnen 3 uur is dezelfde wandeling; daarna telt deze opnieuw.
+$countVisit = true;
+if ($event === 'visit' && $visitorId !== '') {
+    $lastSeen = (int)($data['visitor_last_seen'][$visitorId] ?? 0);
+    $countVisit = !$lastSeen || ($now - $lastSeen) >= 10800;
+    $data['visitor_last_seen'][$visitorId] = $now;
+}
+
+if ($event === 'visit') {
+    if ($countVisit) {
+        foreach ([['countries',$country],['languages',$lang],['events','visit']] as [$group,$value]) {
+            if (!isset($data['days'][$today][$group][$value])) $data['days'][$today][$group][$value] = 0;
+            $data['days'][$today][$group][$value]++;
+        }
+    }
+} else {
+    if (!isset($data['days'][$today]['events'][$event])) $data['days'][$today]['events'][$event] = 0;
+    $data['days'][$today]['events'][$event]++;
 }
 $data['updated']=$today;
 rewind($fp); ftruncate($fp,0); fwrite($fp,json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp,LOCK_UN); fclose($fp);
