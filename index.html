@@ -1145,19 +1145,18 @@ LANGS.forEach(([code,name,voice,flag]) => {
   languageChoices.appendChild(button);
 });
 
-// Privacyvriendelijke eigen teller: één bezoek per browser per dag.
+// Anonieme bezoekentelling: de server telt dezelfde browser pas na 3 uur opnieuw.
 (function(){
   try {
-    const key = "tholen_stats_last_visit";
-    const today = new Date().toISOString().slice(0,10);
-    if (localStorage.getItem(key) !== today) {
-      localStorage.setItem(key, today);
-      fetch("stats.php", {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({event:"visit", lang:currentLang || "nl"})
-      }).catch(()=>{});
-    }
+    fetch("stats.php", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        event:"visit",
+        lang:currentLang || "nl",
+        visitorId:getAnonymousVisitorId()
+      })
+    }).catch(()=>{});
   } catch(e) {}
 })();
 </script>
