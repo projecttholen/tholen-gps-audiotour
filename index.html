@@ -52,6 +52,14 @@ header{padding:18px 18px 12px;background:var(--white);border-bottom:1px solid va
 #routeChoicePrevious{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 #routeChoicePrevious[hidden]{display:none!important}
 #routeChoicePrevious p{margin:0 0 12px;font-weight:650;font-size:17px}
+#participantsChoice{margin:0 0 18px;padding:16px;border:2px solid var(--ink);border-radius:14px;background:#fff;text-align:center}
+#participantsChoice[hidden]{display:none!important}
+#participantsChoice p{margin:0 0 10px;font-size:17px;line-height:1.45}
+#participantsOptions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+#participantsOptions button{min-width:58px;min-height:46px;padding:10px 15px;border-radius:10px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+#participantsOptions button:disabled{opacity:.55;cursor:wait}
+#participantsPrivacy{font-size:13px;opacity:.78}
+#participantsStatus{min-height:20px;font-size:13px;font-weight:600}
 .route-choice-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .route-choice-actions button{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--ink);font:inherit;font-weight:650;cursor:pointer}
 #continueRoute{background:var(--ink);color:#fff}
@@ -115,6 +123,12 @@ footer{padding:22px 14px 40px;text-align:center;font-size:12px;opacity:.65}
     <h1 class="language-gate-title">Historische Audiowandeling Tholen</h1>
     <p class="language-gate-subtitle">Kies uw taal / Choose your language</p>
     <div id="languageChoices"></div>
+    <div id="participantsChoice" hidden>
+      <p id="participantsQuestion"></p>
+      <div id="participantsOptions"></div>
+      <p id="participantsPrivacy"></p>
+      <div id="participantsStatus" role="status" aria-live="polite"></div>
+    </div>
     <div id="routeChoice" hidden>
       <p>U bent al onderweg. Wilt u verdergaan waar u gebleven was of de wandeling opnieuw starten?</p>
       <div class="route-choice-actions">
@@ -1050,6 +1064,36 @@ let walkStarted = false;
 let routeDecision = "continue";
 let savedWalkView = null;
 let languageBeforeSwitch = "nl";
+const participantsTranslations = {
+ nl:["Met hoeveel personen gaat u wandelen?","Wij vragen dit uitsluitend voor onze eigen statistieken. Het aantal deelnemers wordt niet gebruikt voor andere doeleinden.","5 of meer"],
+ en:["How many people are going on the walk?","We ask this solely for our own statistics. The number of participants will not be used for any other purpose.","5 or more"],
+ de:["Mit wie vielen Personen unternehmen Sie den Spaziergang?","Wir fragen dies ausschließlich für unsere eigene Statistik. Die Teilnehmerzahl wird nicht für andere Zwecke verwendet.","5 oder mehr"],
+ fr:["Combien de personnes participent à cette promenade ?","Nous demandons cette information uniquement pour nos propres statistiques. Le nombre de participants ne sera utilisé à aucune autre fin.","5 ou plus"],
+ fi:["Kuinka monta henkilöä osallistuu kävelylle?","Kysymme tätä ainoastaan omaa tilastointiamme varten. Osallistujamäärää ei käytetä muihin tarkoituksiin.","5 tai enemmän"],
+ sv:["Hur många personer ska gå promenaden?","Vi frågar enbart för vår egen statistik. Antalet deltagare används inte för några andra ändamål.","5 eller fler"],
+ no:["Hvor mange personer skal gå turen?","Vi spør kun for vår egen statistikk. Antall deltakere brukes ikke til andre formål.","5 eller flere"],
+ da:["Hvor mange personer skal gå turen?","Vi spørger udelukkende til vores egen statistik. Antallet af deltagere bruges ikke til andre formål.","5 eller flere"],
+ is:["Hversu margir ætla að fara í gönguna?","Við spyrjum eingöngu vegna eigin tölfræði. Fjöldi þátttakenda verður ekki notaður í öðrum tilgangi.","5 eða fleiri"],
+ es:["¿Cuántas personas van a realizar el paseo?","Preguntamos únicamente para nuestras propias estadísticas. El número de participantes no se utilizará para ningún otro fin.","5 o más"],
+ it:["Quante persone parteciperanno alla passeggiata?","Lo chiediamo esclusivamente per le nostre statistiche. Il numero dei partecipanti non verrà utilizzato per altri scopi.","5 o più"],
+ pt:["Quantas pessoas vão fazer o passeio?","Perguntamos apenas para as nossas próprias estatísticas. O número de participantes não será utilizado para outros fins.","5 ou mais"],
+ pl:["Ile osób wybiera się na spacer?","Pytamy o to wyłącznie na potrzeby naszych własnych statystyk. Liczba uczestników nie będzie wykorzystywana do innych celów.","5 lub więcej"],
+ cs:["Kolik osob se vydá na procházku?","Ptáme se pouze pro naše vlastní statistiky. Počet účastníků nebude použit k žádným jiným účelům.","5 nebo více"],
+ hu:["Hányan vesznek részt a sétán?","Ezt kizárólag saját statisztikáink miatt kérdezzük. A résztvevők számát más célra nem használjuk fel.","5 vagy több"],
+ ro:["Câte persoane vor participa la plimbare?","Întrebăm acest lucru exclusiv pentru statisticile noastre. Numărul participanților nu va fi folosit în alte scopuri.","5 sau mai multe"],
+ gr:["Πόσα άτομα θα συμμετάσχουν στον περίπατο;","Το ρωτάμε αποκλειστικά για τις δικές μας στατιστικές. Ο αριθμός των συμμετεχόντων δεν θα χρησιμοποιηθεί για άλλον σκοπό.","5 ή περισσότερα"],
+ tr:["Yürüyüşe kaç kişi katılacak?","Bunu yalnızca kendi istatistiklerimiz için soruyoruz. Katılımcı sayısı başka hiçbir amaçla kullanılmayacaktır.","5 veya daha fazla"],
+ ar:["كم عدد الأشخاص الذين سيشاركون في الجولة؟","نسأل عن ذلك لأغراض إحصاءاتنا الخاصة فقط. ولن يُستخدم عدد المشاركين لأي غرض آخر.","5 أو أكثر"],
+ bg:["Колко души ще участват в разходката?","Питаме единствено за нашата собствена статистика. Броят на участниците няма да се използва за други цели.","5 или повече"],
+ hr:["Koliko će osoba sudjelovati u šetnji?","To pitamo isključivo za vlastitu statistiku. Broj sudionika neće se koristiti u druge svrhe.","5 ili više"],
+ et:["Kui mitu inimest jalutuskäigul osaleb?","Küsime seda ainult oma statistika jaoks. Osalejate arvu ei kasutata muudel eesmärkidel.","5 või rohkem"],
+ ga:["Cé mhéad duine a bheidh ag tabhairt faoin tsiúlóid?","Ní chuirimid an cheist seo ach ar mhaithe lenár staitisticí féin. Ní úsáidfear líon na rannpháirtithe chun aon chríche eile.","5 nó níos mó"],
+ lv:["Cik cilvēku dosies pastaigā?","Mēs to jautājam tikai savas statistikas vajadzībām. Dalībnieku skaits netiks izmantots citiem mērķiem.","5 vai vairāk"],
+ lt:["Kiek žmonių eis į šį pasivaikščiojimą?","To klausiame tik savo statistikos tikslais. Dalyvių skaičius nebus naudojamas jokiais kitais tikslais.","5 ar daugiau"],
+ mt:["Kemm se jieħdu sehem fil-mixja?","Nistaqsu dan biss għall-istatistika tagħna. In-numru ta’ parteċipanti mhux se jintuża għal skopijiet oħra.","5 jew aktar"],
+ sk:["Koľko osôb sa zúčastní prechádzky?","Pýtame sa výlučne pre naše vlastné štatistiky. Počet účastníkov sa nepoužije na žiadny iný účel.","5 alebo viac"],
+ sl:["Koliko oseb se bo udeležilo sprehoda?","To sprašujemo izključno za lastno statistiko. Število udeležencev ne bo uporabljeno v noben drug namen.","5 ali več"]
+};
 const routeChoiceTranslations = {
  nl:["U bent al onderweg. Wilt u verdergaan waar u gebleven was of de wandeling opnieuw starten?","Verdergaan waar ik gebleven was","Opnieuw starten"],
  en:["You are already on your walk. Would you like to continue where you left off or start the walk again?","Continue where I left off","Start again"],
@@ -1129,6 +1173,90 @@ document.getElementById("restartRoutePrevious").addEventListener("click", () => 
   document.getElementById("restartRoute").click();
 });
 
+function getWalkWindowStart() {
+  const key = "tholen-walk-window-start";
+  const now = Date.now();
+  const threeHours = 3 * 60 * 60 * 1000;
+  let start = 0;
+  try { start = Number(localStorage.getItem(key) || 0); } catch(e) {}
+  if (!start || now - start >= threeHours || start > now) {
+    start = now;
+    try {
+      localStorage.setItem(key, String(start));
+      localStorage.removeItem("tholen-participants-choice");
+    } catch(e) {}
+  }
+  return start;
+}
+function getSavedParticipantChoice() {
+  const start = getWalkWindowStart();
+  try {
+    const saved = JSON.parse(localStorage.getItem("tholen-participants-choice") || "null");
+    return saved && Number(saved.windowStart) === start ? saved.count : null;
+  } catch(e) { return null; }
+}
+function showParticipantsQuestion() {
+  const t = participantsTranslations[currentLang] || participantsTranslations.en;
+  document.getElementById("participantsQuestion").textContent = t[0];
+  document.getElementById("participantsPrivacy").textContent = t[1];
+  const options = document.getElementById("participantsOptions");
+  options.replaceChildren();
+  [1,2,3,4,"5+"].forEach(value => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = value === "5+" ? t[2] : String(value);
+    button.addEventListener("click", () => saveParticipantChoice(value, button));
+    options.appendChild(button);
+  });
+  document.getElementById("participantsStatus").textContent = "";
+  document.getElementById("participantsChoice").hidden = false;
+  languageGate.hidden = false;
+}
+async function saveParticipantChoice(count, selectedButton) {
+  const options = document.getElementById("participantsOptions");
+  const status = document.getElementById("participantsStatus");
+  options.querySelectorAll("button").forEach(button => button.disabled = true);
+  status.textContent = currentLang === "nl" ? "Keuze wordt opgeslagen…" : "Saving your choice…";
+  const requestId = "participants_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,9);
+  try {
+    await recordInGoogleSheet({
+      requestId,
+      event: "participants",
+      lang: currentLang || "nl",
+      visitorId: getAnonymousVisitorId(),
+      participants: String(count)
+    });
+    const windowStart = getWalkWindowStart();
+    localStorage.setItem("tholen-participants-choice", JSON.stringify({windowStart, count:String(count)}));
+    document.getElementById("participantsChoice").hidden = true;
+    finishLanguageSelection();
+  } catch(error) {
+    options.querySelectorAll("button").forEach(button => button.disabled = false);
+    status.textContent = (participantsTranslations[currentLang] || participantsTranslations.en)[0] + " — " +
+      (error && error.message ? error.message : "Could not save. Please try again.");
+  }
+}
+function finishLanguageSelection() {
+  document.body.classList.add("language-selected");
+  languageGate.hidden = true;
+  document.getElementById("participantsChoice").hidden = true;
+  languageChoices.hidden = false;
+  loadApprovedReviews();
+  loadPublicRatingStats();
+  setTimeout(() => {
+    map.invalidateSize(true);
+    if (walkStarted && routeDecision === "continue" && savedWalkView) {
+      map.setView([savedWalkView.lat, savedWalkView.lng], savedWalkView.zoom, {animate:false});
+      window.scrollTo({top:savedWalkView.scrollY,behavior:"auto"});
+    } else {
+      map.fitBounds(bounds,{padding:[25,25]});
+      if (walkStarted && routeDecision === "restart") window.scrollTo({top:0,behavior:"auto"});
+    }
+    walkStarted = true;
+    savedWalkView = null;
+  }, 180);
+}
+
 LANGS.forEach(([code,name,voice,flag]) => {
   const button = document.createElement("button");
   button.type = "button";
@@ -1136,31 +1264,21 @@ LANGS.forEach(([code,name,voice,flag]) => {
   button.innerHTML = `<span class="flag ${code}" aria-hidden="true"></span><span>${name}</span>`;
   button.addEventListener("click", () => {
     setLang(code);
-    document.body.classList.add("language-selected");
-    languageGate.hidden = true;
     routeChoice.hidden = true;
-    languageChoices.hidden = false;
-    loadApprovedReviews();
-    loadPublicRatingStats();
-    // Leaflet was initialized while the map was hidden; force a fresh layout.
-    setTimeout(() => {
-      map.invalidateSize(true);
-      if (walkStarted && routeDecision === "continue" && savedWalkView) {
-        map.setView([savedWalkView.lat, savedWalkView.lng], savedWalkView.zoom, {animate:false});
-        window.scrollTo({top:savedWalkView.scrollY,behavior:"auto"});
-      } else {
-        map.fitBounds(bounds,{padding:[25,25]});
-        if (walkStarted && routeDecision === "restart") window.scrollTo({top:0,behavior:"auto"});
-      }
-      walkStarted = true;
-      savedWalkView = null;
-    }, 180);
+    languageChoices.hidden = true;
+    const saved = getSavedParticipantChoice();
+    if (saved) {
+      finishLanguageSelection();
+    } else {
+      showParticipantsQuestion();
+    }
   });
   languageChoices.appendChild(button);
 });
 
 // Anonieme bezoekentelling: Google en de eigen teller gebruiken dezelfde code en 3-uursgrens.
 (function(){
+  getWalkWindowStart();
   try {
     const visitorId = getAnonymousVisitorId();
     const requestId = "visit_" + Date.now().toString(36) + "_" +
