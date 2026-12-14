@@ -1,14 +1,16 @@
 <?php
 // Tholen eigen teller. Geen IP-adressen worden opgeslagen.
 // POST: {event, lang, stop}
-// Dashboard: stats.php?dashboard=1&key=DE_DASHBOARD_SLEUTEL
+// Dashboard: stats.php?dashboard=1&key=<server-side secret>
+// Stel THOLEN_DASHBOARD_KEY uitsluitend in op de hostingserver; nooit in GitHub.
 header('Content-Type: application/json; charset=utf-8');
 
-$dashboardKey = 'w6z_msSe7hNvFnzfzWctcuUH';
+$dashboardKey = (string) (getenv('THOLEN_DASHBOARD_KEY') ?: '');
 $dataFile = __DIR__ . '/stats-data.json';
 
 if (isset($_GET['dashboard'])) {
-    if (!hash_equals($dashboardKey, (string)($_GET['key'] ?? ''))) {
+    // Fail closed zolang de nieuwe geheime sleutel niet op de server is ingesteld.
+    if ($dashboardKey === '' || !hash_equals($dashboardKey, (string)($_GET['key'] ?? ''))) {
         http_response_code(403);
         echo "Geen toegang.";
         exit;
