@@ -1129,33 +1129,177 @@ document.getElementById("restartRoutePrevious").addEventListener("click", () => 
   document.getElementById("restartRoute").click();
 });
 
+const participantTranslations = {
+  nl:["Met hoeveel personen gaat u wandelen?","Dit is alleen voor onze statistieken."],
+  en:["How many people are taking this walk?","This is for statistics only."],
+  de:["Mit wie vielen Personen machen Sie diesen Spaziergang?","Diese Angabe dient ausschließlich statistischen Zwecken."],
+  fr:["Combien de personnes participent à cette promenade ?","Cette information est uniquement destinée aux statistiques."],
+  fi:["Kuinka monta henkilöä osallistuu kävelylle?","Tämä tieto kerätään vain tilastointia varten."],
+  sv:["Hur många personer deltar i promenaden?","Uppgiften används endast för statistik."],
+  no:["Hvor mange personer deltar på denne turen?","Dette er kun for statistikk."],
+  da:["Hvor mange personer deltager i gåturen?","Dette er kun til statistik."],
+  is:["Hversu margir taka þátt í gönguferðinni?","Þetta er eingöngu fyrir tölfræði."],
+  es:["¿Cuántas personas van a realizar este paseo?","Esta información se utiliza únicamente con fines estadísticos."],
+  it:["Quante persone partecipano a questa passeggiata?","Questa informazione viene raccolta solo a fini statistici."],
+  pt:["Quantas pessoas vão participar nesta caminhada?","Esta informação destina-se apenas a fins estatísticos."],
+  pl:["Ile osób bierze udział w tym spacerze?","Ta informacja służy wyłącznie do celów statystycznych."],
+  cs:["Kolik osob se zúčastní této procházky?","Tento údaj slouží pouze pro statistické účely."],
+  hu:["Hányan vesznek részt ezen a sétán?","Ezt az adatot kizárólag statisztikai célokra használjuk."],
+  ro:["Câte persoane participă la această plimbare?","Această informație este folosită doar în scopuri statistice."],
+  gr:["Πόσα άτομα συμμετέχουν σε αυτή τη βόλτα;","Αυτή η πληροφορία χρησιμοποιείται μόνο για στατιστικούς σκοπούς."],
+  tr:["Bu yürüyüşe kaç kişi katılıyor?","Bu bilgi yalnızca istatistik amacıyla kullanılacaktır."],
+  ar:["كم عدد الأشخاص المشاركين في هذه الجولة؟","تُستخدم هذه المعلومات لأغراض إحصائية فقط."],
+  bg:["Колко души участват в тази разходка?","Тази информация се използва само за статистически цели."],
+  hr:["Koliko osoba sudjeluje u ovoj šetnji?","Ovaj podatak koristi se isključivo u statističke svrhe."],
+  et:["Mitu inimest osaleb sellel jalutuskäigul?","Seda teavet kasutatakse ainult statistika jaoks."],
+  ga:["Cé mhéad duine atá ag glacadh páirte sa tsiúlóid seo?","Úsáidtear an fhaisnéis seo chun críocha staidrimh amháin."],
+  lv:["Cik cilvēku piedalās šajā pastaigā?","Šī informācija tiek izmantota tikai statistikas vajadzībām."],
+  lt:["Kiek žmonių dalyvauja šiame pasivaikščiojime?","Ši informacija naudojama tik statistikos tikslais."],
+  mt:["Kemm-il persuna se tieħu sehem f'din il-mixja?","Din l-informazzjoni tintuża biss għal skopijiet ta' statistika."],
+  sk:["Koľko osôb sa zúčastňuje tejto prechádzky?","Tento údaj sa používa iba na štatistické účely."],
+  sl:["Koliko oseb sodeluje na tem sprehodu?","Ta podatek se uporablja samo za statistične namene."]
+};
+
+const participantBox = document.createElement("div");
+participantBox.id = "participantsQuestion";
+participantBox.hidden = true;
+participantBox.style.cssText =
+  "margin:16px 0;padding:18px;border:2px solid var(--ink);" +
+  "border-radius:14px;background:#fff;text-align:center;";
+languageGate.querySelector(".language-gate-panel").appendChild(participantBox);
+
+function finishLanguageSelection() {
+  participantBox.hidden = true;
+  document.body.classList.add("language-selected");
+  languageGate.hidden = true;
+  routeChoice.hidden = true;
+  languageChoices.hidden = false;
+
+  loadApprovedReviews();
+  loadPublicRatingStats();
+
+  // Leaflet was initialized while the map was hidden; force a fresh layout.
+  setTimeout(() => {
+    map.invalidateSize(true);
+
+    if (walkStarted && routeDecision === "continue" && savedWalkView) {
+      map.setView(
+        [savedWalkView.lat, savedWalkView.lng],
+        savedWalkView.zoom,
+        {animate:false}
+      );
+      window.scrollTo({top:savedWalkView.scrollY,behavior:"auto"});
+    } else {
+      map.fitBounds(bounds,{padding:[25,25]});
+      if (walkStarted && routeDecision === "restart") {
+        window.scrollTo({top:0,behavior:"auto"});
+      }
+    }
+
+    walkStarted = true;
+    savedWalkView = null;
+  }, 180);
+}
+
+function showParticipantsQuestion(lang, visitorId) {
+  const translation =
+    participantTranslations[lang] || participantTranslations.en;
+
+  participantBox.innerHTML = "";
+  participantBox.hidden = false;
+  participantBox.lang = lang;
+  participantBox.dir = lang === "ar" ? "rtl" : "auto";
+
+  const question = document.createElement("p");
+  question.textContent = translation[0];
+  question.style.cssText =
+    "font-weight:700;font-size:19px;margin:0 0 8px;";
+  participantBox.appendChild(question);
+
+  const explanation = document.createElement("p");
+  explanation.textContent = translation[1];
+  explanation.style.cssText = "font-size:14px;margin:0 0 18px;";
+  participantBox.appendChild(explanation);
+
+  const choices = document.createElement("div");
+  choices.className = "route-choice-actions";
+  participantBox.appendChild(choices);
+
+  ["1","2","3","4","5+"].forEach(count => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = count;
+
+   button.addEventListener("click", async () => {
+  choices.querySelectorAll("button").forEach(item => {
+    item.disabled = true;
+  });
+
+  const requestId =
+    "participants_" +
+    Date.now().toString(36) + "_" +
+    Math.random().toString(36).slice(2,9);
+
+  try {
+    await recordInGoogleSheet({
+      requestId: requestId,
+      event: "participants",
+      lang: lang,
+      visitorId: visitorId,
+      participants: count
+    });
+
+    // Pas na bevestigde opslag drie uur onthouden.
+    localStorage.setItem(
+      "tholen-participants-last-asked-" + visitorId,
+      String(Date.now())
+    );
+
+    finishLanguageSelection();
+
+  } catch (error) {
+    console.warn("Deelnemersaantal kon niet worden opgeslagen:", error);
+
+    alert("Het aantal deelnemers is niet opgeslagen. Controleer de verbinding en probeer opnieuw.");
+
+    choices.querySelectorAll("button").forEach(item => {
+      item.disabled = false;
+    });
+  }
+}); 
+
+      finishLanguageSelection();
+    });
+
+    choices.appendChild(button);
+  });
+}
+
 LANGS.forEach(([code,name,voice,flag]) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "lang";
-  button.innerHTML = `<span class="flag ${code}" aria-hidden="true"></span><span>${name}</span>`;
+  button.innerHTML =
+    `<span class="flag ${code}" aria-hidden="true"></span><span>${name}</span>`;
+
   button.addEventListener("click", () => {
     setLang(code);
-    document.body.classList.add("language-selected");
-    languageGate.hidden = true;
+
+    const visitorId = getAnonymousVisitorId();
+    const storageKey = "tholen-participants-last-asked-" + visitorId;
+    const lastAsked = Number(localStorage.getItem(storageKey) || 0);
+    const threeHours = 3 * 60 * 60 * 1000;
+
+    languageChoices.hidden = true;
     routeChoice.hidden = true;
-    languageChoices.hidden = false;
-    loadApprovedReviews();
-    loadPublicRatingStats();
-    // Leaflet was initialized while the map was hidden; force a fresh layout.
-    setTimeout(() => {
-      map.invalidateSize(true);
-      if (walkStarted && routeDecision === "continue" && savedWalkView) {
-        map.setView([savedWalkView.lat, savedWalkView.lng], savedWalkView.zoom, {animate:false});
-        window.scrollTo({top:savedWalkView.scrollY,behavior:"auto"});
-      } else {
-        map.fitBounds(bounds,{padding:[25,25]});
-        if (walkStarted && routeDecision === "restart") window.scrollTo({top:0,behavior:"auto"});
-      }
-      walkStarted = true;
-      savedWalkView = null;
-    }, 180);
+
+    if (!lastAsked || Date.now() - lastAsked >= threeHours) {
+      showParticipantsQuestion(code, visitorId);
+    } else {
+      finishLanguageSelection();
+    }
   });
+
   languageChoices.appendChild(button);
 });
 
