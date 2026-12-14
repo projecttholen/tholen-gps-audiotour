@@ -953,7 +953,7 @@ let speech=null;
 function playStop(nr,card){
   if(window.tholenAudio){try{window.tholenAudio.pause();}catch(e){}}
   const lang=(typeof currentLang==="string"&&currentLang)?currentLang:"nl";
-  try{fetch("stats.php",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({event:"audio_start",lang:lang,stop:nr})}).catch(()=>{});}catch(e){}
+  // Audiotelling via stats.php is verwijderd: GitHub Pages voert PHP niet uit.
   const src=`audio/${lang}/stop-${String(nr).padStart(2,"0")}.mp3`;
   const player=new Audio(src);
   window.tholenAudio=player;
@@ -1171,15 +1171,7 @@ LANGS.forEach(([code,name,voice,flag]) => {
       lang: currentLang || "nl",
       visitorId: visitorId
     }).catch(error => console.warn("Bezoek kon niet in Google worden geregistreerd:", error));
-    fetch("stats.php", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({
-        event:"visit",
-        lang:currentLang || "nl",
-        visitorId:visitorId
-      })
-    }).catch(()=>{});
+    // Bezoeken worden hierboven uitsluitend via Google Apps Script geregistreerd.
   } catch(e) {}
 })();
 </script>
