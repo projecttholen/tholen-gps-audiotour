@@ -363,18 +363,20 @@ function startGpsWalk() {
       startButton.disabled = false;
       startButton.textContent = "✓ GPS ACTIEF";
 
-      // Automatische audio start eenmaal per halte tijdens deze wandeling,
-      // zodra de gemeten afstand maximaal 25 meter is.
+      // Automatische audio volgt strikt de routevolgorde: 1, 2, 3, ... 15.
+      // Een volgende halte mag pas automatisch starten nadat de vorige is afgespeeld.
+      // Dit voorkomt dat een dichtbijgelegen halte (bijvoorbeeld 15) halte 2 overslaat.
       if (accuracy <= 35) {
-        for (const stop of ROUTE_MAP_DATA.stops) {
-          if (automaticallyPlayedStops.has(stop.nr)) continue;
-          const distance = distanceMeters(lat, lon, stop.lat, stop.lon);
+        const nextStop = ROUTE_MAP_DATA.stops.find(
+          stop => !automaticallyPlayedStops.has(stop.nr)
+        );
+        if (nextStop) {
+          const distance = distanceMeters(lat, lon, nextStop.lat, nextStop.lon);
           if (distance <= 25) {
-            automaticallyPlayedStops.add(stop.nr);
-            const card = document.querySelectorAll("#stops .card")[stop.nr - 1];
-            if (card) playStop(stop.nr, card);
-            gpsStatus.textContent = "Je bent bij halte " + stop.nr + ". De audio wordt gestart.";
-            break;
+            automaticallyPlayedStops.add(nextStop.nr);
+            const card = document.querySelectorAll("#stops .card")[nextStop.nr - 1];
+            if (card) playStop(nextStop.nr, card);
+            gpsStatus.textContent = "Je bent bij halte " + nextStop.nr + ". De audio wordt gestart.";
           }
         }
       }
