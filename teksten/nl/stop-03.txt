@@ -1,6 +1,4 @@
 STOP 03 — BRUGSTRAAT
-
-[VOICE — persoonlijk]
 Stel je voor dat dit jouw straat is.
 
 Je woont hier. Je kent de buren. Je weet welke deur altijd vroeg opengaat, waar iemand aan het werk is en waar kinderen op straat spelen.
@@ -20,10 +18,5 @@ Achter iedere gevel zat ooit een huishouden met zijn eigen ritme. Mensen gingen 
 Dat maakt een oude straat interessant.
 
 Niet alleen omdat de stenen oud zijn, maar omdat hier al die tijd gewoon geleefd is.
-
-[PAUSE — 2 sec]
-
 Kijk even naar de straat alsof je hier morgen weer terugkomt.
-
-[TRANSITION]
 Loop verder tot je aan de Hoogstraat komt. Daar staat het stadhuis.
