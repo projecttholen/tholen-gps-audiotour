@@ -1,6 +1,4 @@
 STOP 02 — PRAATHUISJE
-
-[VOICE — iets lichter]
 Je staat nu bij het Praathuisje.
 
 Een klein gebouwtje, maar de plek vertelt een groot verhaal.
@@ -16,10 +14,5 @@ Het huidige Praathuisje heeft weer een heel andere functie. Volgens de gemeentel
 Eigenlijk is dat mooi.
 
 Eeuwen geleden was dit een plek waar je door een poort de stad binnenkwam. Later werd het een plek waar mensen elkaar ontmoetten en verhalen uitwisselden.
-
-[PAUSE — 2 sec]
-
 En dat is precies wat wij nu ook gaan doen: al lopend de verhalen van Tholen verzamelen.
-
-[TRANSITION]
 Loop vanaf het Praathuisje de oude stad in en ga richting de Brugstraat.
