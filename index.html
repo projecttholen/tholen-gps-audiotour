@@ -1289,12 +1289,18 @@ function showParticipantsQuestion(lang, visitorId) {
       finishLanguageSelection();
 
     } catch (error) {
-      console.warn("Deelnemersaantal kon niet worden opgeslagen:", error);
-      alert("Het aantal deelnemers is niet opgeslagen. Controleer de verbinding en probeer opnieuw.");
-
-      choices.querySelectorAll("button, input").forEach(item => {
-        item.disabled = false;
-      });
+      // De deelnemersvraag is uitsluitend voor statistieken.
+      // Een storing bij Google mag de wandeling nooit blokkeren.
+      console.warn("Deelnemersaantal kon niet worden opgeslagen; wandeling gaat door:", error);
+      try {
+        localStorage.setItem(
+          "tholen-participants-last-asked-" + visitorId,
+          String(Date.now())
+        );
+      } catch (storageError) {
+        console.warn("De deelnemersvraag kon lokaal niet worden onthouden:", storageError);
+      }
+      finishLanguageSelection();
     }
   }
 
