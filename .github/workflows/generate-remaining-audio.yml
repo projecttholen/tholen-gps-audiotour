@@ -1,0 +1,182 @@
+name: Generate remaining 26 language audio tours
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-remaining-audio.yml"
+      - "teksten-data_28_talen_FINAL.js"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remaining-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free Edge TTS
+        run: python -m pip install --upgrade pip edge-tts
+
+      - name: Generate 20 MP3s and one ZIP per remaining language
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import asyncio
+          import json
+          import pathlib
+          import re
+          import zipfile
+          import edge_tts
+
+          SOURCE = pathlib.Path("teksten-data_28_talen_FINAL.js")
+          source = SOURCE.read_text(encoding="utf-8")
+          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Could not parse THOLEN_TEXTS from website data")
+          data = json.loads(match.group(1))
+
+          # Native female Microsoft Edge Neural voices; no paid services or credits.
+          VOICES = {
+              "ar": "ar-SA-ZariyahNeural",
+              "bg": "bg-BG-KalinaNeural",
+              "cs": "cs-CZ-VlastaNeural",
+              "da": "da-DK-ChristelNeural",
+              "de": "de-DE-KatjaNeural",
+              "en": "en-GB-SoniaNeural",
+              "et": "et-EE-AnuNeural",
+              "fi": "fi-FI-SelmaNeural",
+              "fr": "fr-FR-DeniseNeural",
+              "ga": "ga-IE-OrlaNeural",
+              "gr": "el-GR-AthinaNeural",
+              "hr": "hr-HR-GabrijelaNeural",
+              "hu": "hu-HU-NoemiNeural",
+              "is": "is-IS-GudrunNeural",
+              "it": "it-IT-ElsaNeural",
+              "lt": "lt-LT-OnaNeural",
+              "lv": "lv-LV-EveritaNeural",
+              "mt": "mt-MT-GraceNeural",
+              "no": "nb-NO-PernilleNeural",
+              "pl": "pl-PL-ZofiaNeural",
+              "pt": "pt-PT-RaquelNeural",
+              "ro": "ro-RO-AlinaNeural",
+              "sk": "sk-SK-ViktoriaNeural",
+              "sl": "sl-SI-PetraNeural",
+              "sv": "sv-SE-SofieNeural",
+              "tr": "tr-TR-EmelNeural",
+          }
+          EXPECTED = set(VOICES)
+          found = set(data)
+          missing_languages = EXPECTED - found
+          if missing_languages:
+              raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
+
+          async def main():
+              available = {v["ShortName"] for v in await edge_tts.list_voices()}
+              unavailable = {code: voice for code, voice in VOICES.items() if voice not in available}
+              if unavailable:
+                  raise SystemExit(f"Edge TTS voices unavailable: {unavailable}")
+
+              semaphore = asyncio.Semaphore(4)
+              async def make_track(code, number, text, voice):
+                  async with semaphore:
+                      target = pathlib.Path("audio") / code / f"stop-{number:02d}.mp3"
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      spoken = text.strip()
+                      lines = spoken.splitlines()
+                      if lines and re.match(
+                          r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\\b",
+                          lines[0].strip(), re.I
+                      ):
+                          lines = lines[1:]
+                      spoken = "\\n".join(lines).strip()
+                      spoken = re.sub(
+                          r"(?im)^\\s*\\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\\]]*\\]\\s*$",
+                          "", spoken
+                      ).strip()
+                      if not spoken:
+                          raise RuntimeError(f"No spoken text: {code} stop {number}")
+                      last_error = None
+                      for attempt in range(1, 4):
+                          try:
+                              await edge_tts.Communicate(
+                                  spoken, voice, rate="-10%", pitch="-1Hz"
+                              ).save(str(target))
+                              if target.is_file() and target.stat().st_size > 0:
+                                  print(f"OK {code}/{target.name}: {target.stat().st_size} bytes")
+                                  return target
+                              raise RuntimeError("empty MP3")
+                          except Exception as exc:
+                              last_error = exc
+                              if attempt < 3:
+                                  await asyncio.sleep(attempt * 2)
+                      raise RuntimeError(f"Failed {code} stop {number}: {last_error}")
+
+              generated = {}
+              for code, voice in VOICES.items():
+                  stops = data[code]
+                  if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
+                      raise SystemExit(f"{code}: expected exactly 20 numbered stops")
+                  tasks = [
+                      make_track(code, n, stops[str(n)], voice)
+                      for n in range(1, 21)
+                  ]
+                  generated[code] = await asyncio.gather(*tasks)
+
+              for code, files in generated.items():
+                  zip_path = pathlib.Path(f"tholen-audio-{code}-20-stops.zip")
+                  with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+                      for file in files:
+                          archive.write(file, arcname=file.name)
+                  if zip_path.stat().st_size == 0:
+                      raise RuntimeError(f"Empty ZIP: {zip_path}")
+                  print(f"PACKAGED {zip_path} ({zip_path.stat().st_size} bytes)")
+
+              print(f"COMPLETE: {len(generated)} languages, {sum(map(len, generated.values()))} MP3 files")
+          asyncio.run(main())
+          PY
+
+      - name: Verify all generated audio files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for lang in ar bg cs da de en et fi fr ga gr hr hu is it lt lv mt no pl pt ro sk sl sv tr; do
+            test "$(find "audio/$lang" -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
+            test -s "tholen-audio-$lang-20-stops.zip"
+          done
+          echo "Verified 520 MP3 files and 26 language ZIP files."
+
+      - name: Commit all generated audio files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/ar audio/bg audio/cs audio/da audio/de audio/en audio/et audio/fi audio/fr audio/ga audio/gr audio/hr audio/hu audio/is audio/it audio/lt audio/lv audio/mt audio/no audio/pl audio/pt audio/ro audio/sk audio/sl audio/sv audio/tr
+          if git diff --cached --quiet; then
+            echo "No audio changes to commit."
+          else
+            git commit -m "Generate 520 audio tour tracks for 26 languages"
+            git push origin HEAD:main
+          fi
+
+      - name: Upload all 26 language ZIP files
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-audio-26-languages-20-stops-each
+          path: tholen-audio-*-20-stops.zip
+          if-no-files-found: error
+          retention-days: 30
