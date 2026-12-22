@@ -59,7 +59,7 @@ jobs:
                   text = stops.get(key, "").strip()
                   if not text:
                       raise SystemExit(f"Missing Spanish stop {number}")
-                  text = re.sub(r"^(?:PARADA|STOP|HALTE|ESTACIÓN)\\s+\\d+[^\\n]*\\n+", "", text, count=1, flags=re.I).strip()
+                  text = re.sub(r"^(?:PARADA|STOP|HALTE|ESTACIÓN)\s+\d+[^\n]*\n+", "", text, count=1, flags=re.I).strip()
                   if not text:
                       raise SystemExit(f"No spoken text in Spanish stop {number}")
                   target = outdir / f"stop-{number:02d}.mp3"
