@@ -111,7 +111,6 @@ jobs:
                       raise SystemExit(f"No female Edge TTS voice available for {code} ({locales[code]})")
                   selected[code] = candidates[0]
                   print(f"Using available female voice for {code}: {candidates[0]}")
-              VOICES = selected
 
               semaphore = asyncio.Semaphore(4)
               async def make_track(code, number, text, voice):
@@ -149,7 +148,7 @@ jobs:
                       raise RuntimeError(f"Failed {code} stop {number}: {last_error}")
 
               generated = {}
-              for code, voice in VOICES.items():
+              for code, voice in selected.items():
                   stops = data[code]
                   if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
                       raise SystemExit(f"{code}: expected exactly 20 numbered stops")
