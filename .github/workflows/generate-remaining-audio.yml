@@ -146,7 +146,7 @@ jobs:
                               last_error = exc
                               if attempt < 8:
                                   delay = min(90, 5 * (2 ** (attempt - 1)))
-                                  print(f\"Retry {code} stop {number} in {delay}s (attempt {attempt}/8): {exc}\")
+                                  print(f"Retry {code} stop {number} in {delay}s (attempt {attempt}/8): {exc}")
                                   await asyncio.sleep(delay)
                       raise RuntimeError(f"Failed {code} stop {number}: {last_error}")
 
