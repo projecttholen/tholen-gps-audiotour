@@ -1,0 +1,83 @@
+name: Generate Dutch audio tour
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-dutch-audio.yml"
+      - "teksten/nl/stop-*.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dutch-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free Edge TTS
+        run: python -m pip install --upgrade pip edge-tts
+
+      - name: Generate all 20 Dutch MP3 files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in $(seq -w 1 20); do
+            source_file="teksten/nl/stop-${n}.txt"
+            output_file="audio/nl/stop-${n}.mp3"
+            test -s "$source_file"
+            mkdir -p audio/nl
+            python - "$source_file" "$output_file" <<'PY'
+          import asyncio, pathlib, re, sys
+          import edge_tts
+
+          source = pathlib.Path(sys.argv[1])
+          output = pathlib.Path(sys.argv[2])
+          text = source.read_text(encoding="utf-8").strip()
+          text = re.sub(r"^STOP\s+\d+\s*[—–-].*?(?:\r?\n)+", "", text, count=1, flags=re.IGNORECASE).strip()
+          if not text:
+              raise SystemExit(f"No spoken text in {source}")
+          async def main():
+              communicate = edge_tts.Communicate(
+                  text, "nl-NL-FennaNeural", rate="-10%", pitch="-1Hz"
+              )
+              await communicate.save(str(output))
+          asyncio.run(main())
+          PY
+            test -s "$output_file"
+            echo "Generated $output_file ($(stat -c%s "$output_file") bytes)"
+          done
+
+      - name: Commit Dutch audio files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/nl/stop-*.mp3
+          if git diff --cached --quiet; then
+            echo "No audio changes to commit."
+          else
+            git commit -m "Generate 20 new Dutch audio tour tracks with Fenna"
+            git push origin HEAD:main
+          fi
+
+      - name: Upload generated MP3 files as backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-dutch-audio-20-stops
+          path: audio/nl/stop-*.mp3
+          if-no-files-found: error
+          retention-days: 30
