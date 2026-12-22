@@ -46,7 +46,7 @@ jobs:
 
           SOURCE = pathlib.Path("teksten-data_28_talen_FINAL.js")
           source = SOURCE.read_text(encoding="utf-8")
-          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
+          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
           if not match:
               raise SystemExit("Could not parse THOLEN_TEXTS from website data")
           data = json.loads(match.group(1))
@@ -100,13 +100,13 @@ jobs:
                       spoken = text.strip()
                       lines = spoken.splitlines()
                       if lines and re.match(
-                          r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\\b",
+                          r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\b",
                           lines[0].strip(), re.I
                       ):
                           lines = lines[1:]
-                      spoken = "\\n".join(lines).strip()
+                      spoken = "\n".join(lines).strip()
                       spoken = re.sub(
-                          r"(?im)^\\s*\\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\\]]*\\]\\s*$",
+                          r"(?im)^\s*\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\]]*\]\s*$",
                           "", spoken
                       ).strip()
                       if not spoken:
