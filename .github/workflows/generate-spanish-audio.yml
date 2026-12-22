@@ -1,0 +1,94 @@
+name: Generate Spanish audio tour
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-spanish-audio.yml"
+      - "teksten-data_28_talen_FINAL.js"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spanish-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free Edge TTS
+        run: python -m pip install --upgrade pip edge-tts
+
+      - name: Generate all 20 Spanish MP3 files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import asyncio, json, pathlib, re
+          import edge_tts
+
+          source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
+          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Could not parse THOLEN_TEXTS from website data")
+          data = json.loads(match.group(1))
+          stops = data.get("es")
+          if not isinstance(stops, dict) or len(stops) != 20:
+              raise SystemExit(f"Expected 20 Spanish stops, found {len(stops) if stops else 0}")
+          outdir = pathlib.Path("audio/es")
+          outdir.mkdir(parents=True, exist_ok=True)
+
+          async def main():
+              for number in range(1, 21):
+                  key = str(number)
+                  text = stops.get(key, "").strip()
+                  if not text:
+                      raise SystemExit(f"Missing Spanish stop {number}")
+                  text = re.sub(r"^(?:PARADA|STOP|HALTE|ESTACIÓN)\\s+\\d+[^\\n]*\\n+", "", text, count=1, flags=re.I).strip()
+                  if not text:
+                      raise SystemExit(f"No spoken text in Spanish stop {number}")
+                  target = outdir / f"stop-{number:02d}.mp3"
+                  await edge_tts.Communicate(text, "es-ES-ElviraNeural", rate="-10%", pitch="-1Hz").save(str(target))
+                  if not target.is_file() or target.stat().st_size == 0:
+                      raise SystemExit(f"Audio generation failed: {target}")
+                  print(f"Generated {target} ({target.stat().st_size} bytes)")
+          asyncio.run(main())
+          PY
+
+      - name: Package Spanish audio ZIP
+        run: |
+          cd audio
+          zip -q -r ../tholen-audio-es-20-stops.zip es/stop-*.mp3
+
+      - name: Commit Spanish audio files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/es/stop-*.mp3
+          if git diff --cached --quiet; then
+            echo "No audio changes to commit."
+          else
+            git commit -m "Generate 20 Spanish audio tour tracks"
+            git push origin HEAD:main
+          fi
+
+      - name: Upload Spanish audio ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-audio-es-20-stops
+          path: tholen-audio-es-20-stops.zip
+          if-no-files-found: error
+          retention-days: 30
