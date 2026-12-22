@@ -87,10 +87,31 @@ jobs:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
           async def main():
-              available = {v["ShortName"] for v in await edge_tts.list_voices()}
-              unavailable = {code: voice for code, voice in VOICES.items() if voice not in available}
-              if unavailable:
-                  raise SystemExit(f"Edge TTS voices unavailable: {unavailable}")
+              voice_records = await edge_tts.list_voices()
+              available = {v["ShortName"] for v in voice_records}
+              locales = {
+                  "ar": "ar-SA", "bg": "bg-BG", "cs": "cs-CZ", "da": "da-DK",
+                  "de": "de-DE", "en": "en-GB", "et": "et-EE", "fi": "fi-FI",
+                  "fr": "fr-FR", "ga": "ga-IE", "gr": "el-GR", "hr": "hr-HR",
+                  "hu": "hu-HU", "is": "is-IS", "it": "it-IT", "lt": "lt-LT",
+                  "lv": "lv-LV", "mt": "mt-MT", "no": "nb-NO", "pl": "pl-PL",
+                  "pt": "pt-PT", "ro": "ro-RO", "sk": "sk-SK", "sl": "sl-SI",
+                  "sv": "sv-SE", "tr": "tr-TR"
+              }
+              selected = {}
+              for code, preferred in VOICES.items():
+                  if preferred in available:
+                      selected[code] = preferred
+                      continue
+                  candidates = [
+                      v["ShortName"] for v in voice_records
+                      if v.get("Locale") == locales[code] and v.get("Gender") == "Female"
+                  ]
+                  if not candidates:
+                      raise SystemExit(f"No female Edge TTS voice available for {code} ({locales[code]})")
+                  selected[code] = candidates[0]
+                  print(f"Using available female voice for {code}: {candidates[0]}")
+              VOICES = selected
 
               semaphore = asyncio.Semaphore(4)
               async def make_track(code, number, text, voice):
