@@ -108,7 +108,8 @@ jobs:
                       if v.get("Locale") == locales[code] and v.get("Gender") == "Female"
                   ]
                   if not candidates:
-                      raise SystemExit(f"No female Edge TTS voice available for {code} ({locales[code]})")
+                      print(f"NO NATIVE FEMALE VOICE AVAILABLE for {code} ({locales[code]}); will retry in a later run")
+                      continue
                   selected[code] = candidates[0]
                   print(f"Using available female voice for {code}: {candidates[0]}")
 
@@ -161,24 +162,56 @@ jobs:
                   )
 
               generated = {}
+              failed = {}
               for code, voice in selected.items():
                   stops = data[code]
                   if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
-                      raise SystemExit(f"{code}: expected exactly 20 numbered stops")
-                  generated[code] = []
-                  for n in range(1, 21):
-                      generated[code].append(
-                          await make_track(code, n, stops[str(n)], voice)
-                      )
+                      failed[code] = "expected exactly 20 numbered stops"
+                      print(f"FAILED LANGUAGE {code}: {failed[code]}")
+                      continue
 
-              for code, files in generated.items():
+                  existing = [
+                      pathlib.Path("audio") / code / f"stop-{n:02d}.mp3"
+                      for n in range(1, 21)
+                  ]
+                  if all(p.is_file() and p.stat().st_size > 0 for p in existing):
+                      files = existing
+                      print(f"Already complete: {code}; rebuilding ZIP from committed MP3s")
+                  else:
+                      # Do not let one language failure cancel the other 25.
+                      for p in existing:
+                          if p.exists():
+                              p.unlink()
+                      files = []
+                      try:
+                          for n in range(1, 21):
+                              files.append(
+                                  await make_track(code, n, stops[str(n)], voice)
+                              )
+                      except Exception as exc:
+                          failed[code] = str(exc)
+                          print(f"FAILED LANGUAGE {code}: {exc}")
+                          continue
+
+                  generated[code] = files
                   zip_path = pathlib.Path(f"tholen-audio-{code}-20-stops.zip")
                   with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
                       for file in files:
                           archive.write(file, arcname=file.name)
                   if zip_path.stat().st_size == 0:
+                      failed[code] = "empty ZIP"
+                      generated.pop(code, None)
                       raise RuntimeError(f"Empty ZIP: {zip_path}")
                   print(f"PACKAGED {zip_path} ({zip_path.stat().st_size} bytes)")
+
+              pathlib.Path("generated-languages.txt").write_text(
+                  "\\n".join(sorted(generated)) + ("\\n" if generated else ""),
+                  encoding="utf-8"
+              )
+              pathlib.Path("failed-languages.txt").write_text(
+                  "\\n".join(f"{k}: {v}" for k, v in sorted(failed.items())),
+                  encoding="utf-8"
+              )
 
               print(f"COMPLETE: {len(generated)} languages, {sum(map(len, generated.values()))} MP3 files")
           asyncio.run(main())
@@ -188,17 +221,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for lang in ar bg cs da de en et fi fr ga gr hr hu is it lt lv mt no pl pt ro sk sl sv tr; do
+          test -s generated-languages.txt
+          while IFS= read -r lang; do
+            [ -n "$lang" ] || continue
             test "$(find "audio/$lang" -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
             test -s "tholen-audio-$lang-20-stops.zip"
-          done
-          echo "Verified 520 MP3 files and 26 language ZIP files."
+          done < generated-languages.txt
+          echo "Verified all successfully generated language folders and ZIP files."
+          echo "Languages completed:"
+          cat generated-languages.txt
+          echo "Languages needing another attempt:"
+          cat failed-languages.txt || true
 
       - name: Commit all generated audio files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add audio/ar audio/bg audio/cs audio/da audio/de audio/en audio/et audio/fi audio/fr audio/ga audio/gr audio/hr audio/hu audio/is audio/it audio/lt audio/lv audio/mt audio/no audio/pl audio/pt audio/ro audio/sk audio/sl audio/sv audio/tr
+          while IFS= read -r lang; do
+            [ -n "$lang" ] || continue
+            git add "audio/$lang"
+          done < generated-languages.txt
           if git diff --cached --quiet; then
             echo "No audio changes to commit."
           else
