@@ -103,9 +103,11 @@ jobs:
                   if preferred in available:
                       selected[code] = preferred
                       continue
+                  language_prefix = locales[code].split("-")[0]
                   candidates = [
                       v["ShortName"] for v in voice_records
-                      if v.get("Locale") == locales[code] and v.get("Gender") == "Female"
+                      if v.get("Locale", "").startswith(language_prefix + "-")
+                      and v.get("Gender") == "Female"
                   ]
                   if not candidates:
                       print(f"NO NATIVE FEMALE VOICE AVAILABLE for {code} ({locales[code]}); will retry in a later run")
@@ -120,13 +122,13 @@ jobs:
                   spoken = text.strip()
                   lines = spoken.splitlines()
                   if lines and re.match(
-                      r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\\b",
+                      r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\b",
                       lines[0].strip(), re.I
                   ):
                       lines = lines[1:]
-                  spoken = "\\n".join(lines).strip()
+                  spoken = "\n".join(lines).strip()
                   spoken = re.sub(
-                      r"(?im)^\\s*\\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\\]]*\\]\\s*$",
+                      r"(?im)^\s*\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\]]*\]\s*$",
                       "", spoken
                   ).strip()
                   if not spoken:
@@ -205,11 +207,11 @@ jobs:
                   print(f"PACKAGED {zip_path} ({zip_path.stat().st_size} bytes)")
 
               pathlib.Path("generated-languages.txt").write_text(
-                  "\\n".join(sorted(generated)) + ("\\n" if generated else ""),
+                  "\n".join(sorted(generated)) + ("\n" if generated else ""),
                   encoding="utf-8"
               )
               pathlib.Path("failed-languages.txt").write_text(
-                  "\\n".join(f"{k}: {v}" for k, v in sorted(failed.items())),
+                  "\n".join(f"{k}: {v}" for k, v in sorted(failed.items())),
                   encoding="utf-8"
               )
 
@@ -239,7 +241,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while IFS= read -r lang; do
             [ -n "$lang" ] || continue
-            git add "audio/$lang"
+            git add -f "audio/$lang"
           done < generated-languages.txt
           if git diff --cached --quiet; then
             echo "No audio changes to commit."
