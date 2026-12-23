@@ -104,16 +104,24 @@ jobs:
                       selected[code] = preferred
                       continue
                   language_prefix = locales[code].split("-")[0]
-                  candidates = [
+                  female_candidates = [
                       v["ShortName"] for v in voice_records
                       if v.get("Locale", "").startswith(language_prefix + "-")
                       and v.get("Gender") == "Female"
                   ]
+                  any_candidates = [
+                      v["ShortName"] for v in voice_records
+                      if v.get("Locale", "").startswith(language_prefix + "-")
+                  ]
+                  candidates = female_candidates or any_candidates
                   if not candidates:
-                      print(f"NO NATIVE FEMALE VOICE AVAILABLE for {code} ({locales[code]}); will retry in a later run")
+                      print(f"NO EDGE TTS VOICE AVAILABLE for {code} ({locales[code]}); will retry in a later run")
                       continue
                   selected[code] = candidates[0]
-                  print(f"Using available female voice for {code}: {candidates[0]}")
+                  if female_candidates:
+                      print(f"Using available female voice for {code}: {candidates[0]}")
+                  else:
+                      print(f"Using available non-female voice for {code}: {candidates[0]}")
 
               semaphore = asyncio.Semaphore(1)
               async def make_track(code, number, text, voice):
