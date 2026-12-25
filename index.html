@@ -488,42 +488,44 @@ const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxax2
 const PUBLIC_REVIEWS_WEB_APP_URL = GOOGLE_SHEETS_WEB_APP_URL;
 
 async function loadPublicReviewsData() {
-  // De beoordelingsteller komt altijd live uit Google, zodat alle sterren meetellen.
-  // De statische kopie is alleen een terugval voor de goedgekeurde reviewteksten.
-  let staticReviews = null;
+  // Eerst de gepubliceerde cache ophalen. Die is ook op mobiel beschikbaar
+  // wanneer Google Apps Script door een browserredirect niet antwoordt.
+  let staticData = null;
   try {
     const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
     if (response.ok) {
       const data = await response.json();
-      if (data && data.ok === true && Array.isArray(data.reviews)) staticReviews = data.reviews;
+      if (data && data.ok === true && Array.isArray(data.reviews)) staticData = data;
     }
   } catch (staticError) {
-    console.warn("Statische reviewkopie niet beschikbaar; Google wordt gebruikt.", staticError);
+    console.warn("Gepubliceerde reviewreservekopie niet beschikbaar.", staticError);
   }
 
-  const stats = await reviewJsonp({ action: "stats", _ts: Date.now() })
-    .catch(() => loadStatsViaIframe());
-  if (!stats || stats.ok !== true) {
-    throw new Error("De actuele beoordelingsstatistieken uit Google zijn niet beschikbaar.");
-  }
-
-  let approvedReviews = null;
+  let liveStats = null;
   try {
-    const liveReviews = await reviewJsonp({ action: "reviews", _ts: Date.now() })
-      .catch(() => loadReviewsViaIframe());
-    if (liveReviews && liveReviews.ok === true && Array.isArray(liveReviews.reviews)) {
-      approvedReviews = liveReviews.reviews;
+    const result = await reviewJsonp({ action: "stats", _ts: Date.now() });
+    if (result && result.ok === true && result.stats) liveStats = result.stats;
+  } catch (statsError) {
+    console.warn("Live statistieken niet bereikbaar; reservekopie wordt gebruikt.", statsError);
+  }
+
+  let liveReviews = null;
+  try {
+    const result = await reviewJsonp({ action: "reviews", _ts: Date.now() });
+    if (result && result.ok === true && Array.isArray(result.reviews)) {
+      liveReviews = result.reviews;
     }
   } catch (reviewsError) {
-    console.warn("Live reviewteksten niet beschikbaar; goedgekeurde statische kopie wordt gebruikt.", reviewsError);
+    console.warn("Live reviews niet bereikbaar; reservekopie wordt gebruikt.", reviewsError);
   }
-  if (!approvedReviews) approvedReviews = staticReviews;
-  if (!Array.isArray(approvedReviews)) {
-    throw new Error("De goedgekeurde reviewteksten zijn niet beschikbaar.");
-  }
-  return { ok: true, stats, reviews: approvedReviews };
-}
 
+  const stats = liveStats || (staticData && staticData.stats);
+  const reviews = liveReviews || (staticData && staticData.reviews);
+  if (!stats || !Array.isArray(reviews)) {
+    throw new Error("De gepubliceerde reservekopie van de beoordelingen is niet beschikbaar.");
+  }
+  return { ok: true, stats, reviews };
+}
 async function loadPublicRatingStats() {
   const box = document.getElementById("publicRatingSummary");
   if (!box) return;
@@ -1280,11 +1282,8 @@ function showParticipantsQuestion(lang, visitorId) {
         participants: exactCount
       });
 
-      // Pas na bevestigde opslag drie uur onthouden.
-      localStorage.setItem(
-        "tholen-participants-last-asked-" + visitorId,
-        String(Date.now())
-      );
+      // Onthoud de vraag gedurende deze wandelsessie, ook bij pauzeren of herladen.
+      try { sessionStorage.setItem("tholen-participants-asked-" + visitorId, "1"); } catch (storageError) {}
 
       finishLanguageSelection();
 
@@ -1293,10 +1292,7 @@ function showParticipantsQuestion(lang, visitorId) {
       // Een storing bij Google mag de wandeling nooit blokkeren.
       console.warn("Deelnemersaantal kon niet worden opgeslagen; wandeling gaat door:", error);
       try {
-        localStorage.setItem(
-          "tholen-participants-last-asked-" + visitorId,
-          String(Date.now())
-        );
+        sessionStorage.setItem("tholen-participants-asked-" + visitorId, "1");
       } catch (storageError) {
         console.warn("De deelnemersvraag kon lokaal niet worden onthouden:", storageError);
       }
@@ -1362,14 +1358,18 @@ LANGS.forEach(([code,name,voice,flag]) => {
     setLang(code);
 
     const visitorId = getAnonymousVisitorId();
-    const storageKey = "tholen-participants-last-asked-" + visitorId;
-    const lastAsked = Number(localStorage.getItem(storageKey) || 0);
-    const threeHours = 3 * 60 * 60 * 1000;
+    const storageKey = "tholen-participants-asked-" + visitorId;
+    let alreadyAsked = false;
+    try {
+      alreadyAsked = sessionStorage.getItem(storageKey) === "1";
+    } catch (storageError) {
+      console.warn("De sessiestatus van de deelnemersvraag kon niet worden gelezen.", storageError);
+    }
 
     languageChoices.hidden = true;
     routeChoice.hidden = true;
 
-    if (!lastAsked || Date.now() - lastAsked >= threeHours) {
+    if (!alreadyAsked) {
       showParticipantsQuestion(code, visitorId);
     } else {
       finishLanguageSelection();
