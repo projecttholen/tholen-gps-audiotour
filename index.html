@@ -488,23 +488,32 @@ const GOOGLE_SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxax2
 const PUBLIC_REVIEWS_WEB_APP_URL = GOOGLE_SHEETS_WEB_APP_URL;
 
 async function loadPublicReviewsData() {
-  // De beoordelingsteller komt altijd live uit Google, zodat alle sterren meetellen.
-  // De statische kopie is alleen een terugval voor de goedgekeurde reviewteksten.
-  let staticReviews = null;
+  // Gebruik de gepubliceerde reservekopie als de live Google-koppeling niet antwoordt.
+  // Zo blijven bestaande beoordelingen zichtbaar; live gegevens krijgen voorrang.
+  let staticData = null;
   try {
     const response = await fetch("./public-reviews.json?_" + Date.now(), { cache: "no-store" });
     if (response.ok) {
       const data = await response.json();
-      if (data && data.ok === true && Array.isArray(data.reviews)) staticReviews = data.reviews;
+      if (data && data.ok === true && Array.isArray(data.reviews)) staticData = data;
     }
   } catch (staticError) {
-    console.warn("Statische reviewkopie niet beschikbaar; Google wordt gebruikt.", staticError);
+    console.warn("Statische reviewkopie niet beschikbaar.", staticError);
   }
 
-  const stats = await reviewJsonp({ action: "stats", _ts: Date.now() })
-    .catch(() => loadStatsViaIframe());
-  if (!stats || stats.ok !== true) {
-    throw new Error("De actuele beoordelingsstatistieken uit Google zijn niet beschikbaar.");
+  let stats = null;
+  try {
+    stats = await reviewJsonp({ action: "stats", _ts: Date.now() })
+      .catch(() => loadStatsViaIframe());
+    if (!stats || stats.ok !== true) throw new Error("Geen geldige statistieken ontvangen.");
+  } catch (statsError) {
+    if (staticData && staticData.stats && Number.isFinite(Number(staticData.stats.count)) &&
+        Number.isFinite(Number(staticData.stats.average))) {
+      stats = staticData.stats;
+      console.warn("Live statistieken niet bereikbaar; gepubliceerde reservekopie wordt getoond.", statsError);
+    } else {
+      throw new Error("De actuele beoordelingsstatistieken zijn niet beschikbaar en er is geen reservekopie.");
+    }
   }
 
   let approvedReviews = null;
@@ -517,7 +526,7 @@ async function loadPublicReviewsData() {
   } catch (reviewsError) {
     console.warn("Live reviewteksten niet beschikbaar; goedgekeurde statische kopie wordt gebruikt.", reviewsError);
   }
-  if (!approvedReviews) approvedReviews = staticReviews;
+  if (!approvedReviews && staticData) approvedReviews = staticData.reviews;
   if (!Array.isArray(approvedReviews)) {
     throw new Error("De goedgekeurde reviewteksten zijn niet beschikbaar.");
   }
@@ -1248,152 +1257,3 @@ function showParticipantsQuestion(lang, visitorId) {
   question.style.cssText =
     "font-weight:700;font-size:19px;margin:0 0 8px;";
   participantBox.appendChild(question);
-
-  const explanation = document.createElement("p");
-  explanation.textContent = translation[1];
-  explanation.style.cssText = "font-size:14px;margin:0 0 18px;";
-  participantBox.appendChild(explanation);
-
-  const choices = document.createElement("div");
-  choices.className = "route-choice-actions";
-  participantBox.appendChild(choices);
-
-  async function saveParticipants(count) {
-    const exactCount = Number(count);
-    if (!Number.isSafeInteger(exactCount) || exactCount < 1) return;
-
-    choices.querySelectorAll("button, input").forEach(item => {
-      item.disabled = true;
-    });
-
-    const requestId =
-      "participants_" +
-      Date.now().toString(36) + "_" +
-      Math.random().toString(36).slice(2,9);
-
-    try {
-      await recordInGoogleSheet({
-        requestId: requestId,
-        event: "participants",
-        lang: lang,
-        visitorId: visitorId,
-        participants: exactCount
-      });
-
-      // Pas na bevestigde opslag drie uur onthouden.
-      localStorage.setItem(
-        "tholen-participants-last-asked-" + visitorId,
-        String(Date.now())
-      );
-
-      finishLanguageSelection();
-
-    } catch (error) {
-      // De deelnemersvraag is uitsluitend voor statistieken.
-      // Een storing bij Google mag de wandeling nooit blokkeren.
-      console.warn("Deelnemersaantal kon niet worden opgeslagen; wandeling gaat door:", error);
-      try {
-        localStorage.setItem(
-          "tholen-participants-last-asked-" + visitorId,
-          String(Date.now())
-        );
-      } catch (storageError) {
-        console.warn("De deelnemersvraag kon lokaal niet worden onthouden:", storageError);
-      }
-      finishLanguageSelection();
-    }
-  }
-
-  ["1","2","3","4"].forEach(count => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = count;
-    button.addEventListener("click", () => saveParticipants(count));
-    choices.appendChild(button);
-  });
-
-  const fivePlusButton = document.createElement("button");
-  fivePlusButton.type = "button";
-  fivePlusButton.textContent = "5+";
-  fivePlusButton.addEventListener("click", () => {
-    choices.innerHTML = "";
-
-    const exactNumber = document.createElement("input");
-    exactNumber.type = "number";
-    exactNumber.min = "5";
-    exactNumber.step = "1";
-    exactNumber.required = true;
-    exactNumber.inputMode = "numeric";
-    exactNumber.placeholder =
-      participantCountPrompt[lang] || participantCountPrompt.en;
-    exactNumber.setAttribute("aria-label", exactNumber.placeholder);
-    exactNumber.style.cssText =
-      "min-width:170px;max-width:100%;min-height:44px;padding:9px 12px;" +
-      "border:1px solid var(--ink);border-radius:10px;font:inherit;";
-    choices.appendChild(exactNumber);
-
-    const confirmButton = document.createElement("button");
-    confirmButton.type = "button";
-    confirmButton.textContent = "OK";
-    confirmButton.addEventListener("click", () => {
-      if (!exactNumber.checkValidity()) {
-        exactNumber.reportValidity();
-        return;
-      }
-      saveParticipants(exactNumber.value);
-    });
-    choices.appendChild(confirmButton);
-
-    exactNumber.focus();
-    exactNumber.addEventListener("keydown", event => {
-      if (event.key === "Enter") confirmButton.click();
-    });
-  });
-  choices.appendChild(fivePlusButton);
-}
-LANGS.forEach(([code,name,voice,flag]) => {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "lang";
-  button.innerHTML =
-    `<span class="flag ${code}" aria-hidden="true"></span><span>${name}</span>`;
-
-  button.addEventListener("click", () => {
-    setLang(code);
-
-    const visitorId = getAnonymousVisitorId();
-    const storageKey = "tholen-participants-last-asked-" + visitorId;
-    const lastAsked = Number(localStorage.getItem(storageKey) || 0);
-    const threeHours = 3 * 60 * 60 * 1000;
-
-    languageChoices.hidden = true;
-    routeChoice.hidden = true;
-
-    if (!lastAsked || Date.now() - lastAsked >= threeHours) {
-      showParticipantsQuestion(code, visitorId);
-    } else {
-      finishLanguageSelection();
-    }
-  });
-
-  languageChoices.appendChild(button);
-});
-
-// Anonieme bezoekentelling: Google en de eigen teller gebruiken dezelfde code en 3-uursgrens.
-(function(){
-  try {
-    const visitorId = getAnonymousVisitorId();
-    const requestId = "visit_" + Date.now().toString(36) + "_" +
-      Math.random().toString(36).slice(2, 9);
-    recordInGoogleSheet({
-      requestId: requestId,
-      event: "visit",
-      lang: currentLang || "nl",
-      visitorId: visitorId
-    }).catch(error => console.warn("Bezoek kon niet in Google worden geregistreerd:", error));
-    // Bezoeken worden hierboven uitsluitend via Google Apps Script geregistreerd.
-  } catch(e) {}
-})();
-</script>
-</body>
-</html>
