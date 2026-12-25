@@ -20,6 +20,7 @@ const REVIEW_HEADERS = ['Tijdstip', 'Taalcode', 'Oorspronkelijke review', 'Neder
 const LOG_HEADERS = ['Tijdstip', 'Type', 'Taalcode', 'Taal', 'Beoordeling (1–5)', 'Opmerking (optioneel)', 'Bezoekerscode', 'Aantal deelnemers'];
 const RESULT_PREFIX = 'THOLEN_RESULT_';
 const MAX_REVIEW_LENGTH = 500;
+const REVIEW_NOTIFICATION_EMAIL = 'ltichem@zeelandnet.nl';
 const LANGUAGES = {
   nl:'Nederlands', en:'English', de:'Deutsch', fr:'Français', fi:'Suomi',
   sv:'Svenska', no:'Norsk', da:'Dansk', is:'Íslenska', es:'Español',
@@ -194,6 +195,13 @@ function submitEvent_(p) {
       row[headers['Sterren']] = p.rating !== undefined && p.rating !== null && p.rating !== '' ? Number(p.rating) : '';
       row[headers['Bezoekerscode']] = safeVisitorId_(p.visitorId);
       sheet.appendRow(row);
+      notifyNewFeedbackByEmail_({
+        kind: 'Nieuwe review',
+        language: LANGUAGES[lang],
+        rating: row[headers['Sterren']] || '',
+        text: text,
+        status: 'In afwachting van goedkeuring'
+      });
       result = {ok:true, queued:true, saved:true, requestId, message:'Review opgeslagen en wacht op goedkeuring.'};
     } else if (['feedback','beoordeling','rating'].includes(type)) {
       const rating = Number(p.rating !== undefined ? p.rating : (p.stars !== undefined ? p.stars : p.score));
@@ -210,6 +218,13 @@ function submitEvent_(p) {
       row[headers['Opmerking (optioneel)']] = safeCell_(String(p.comment || '').slice(0,500));
       row[headers['Bezoekerscode']] = safeVisitorId_(p.visitorId);
       sheet.appendRow(row);
+      notifyNewFeedbackByEmail_({
+        kind: 'Nieuwe beoordeling',
+        language: LANGUAGES[lang],
+        rating: rating,
+        text: String(p.comment || '').slice(0, 500),
+        status: 'Opgeslagen'
+      });
       result = {ok:true, queued:true, saved:true, requestId};
     } else if (['language','taalkeuze','language_choice'].includes(type)) {
       const sheet = ensureSheetWithHeaders_(ss, LOG_SHEET_NAME, LOG_HEADERS);
@@ -234,6 +249,33 @@ function submitEvent_(p) {
     return result;
   } finally {
     lock.releaseLock();
+  }
+}
+
+
+/**
+ * Mail de beheerder direct na een nieuwe beoordeling of review.
+ * Mailfouten blokkeren nooit het opslaan van de inzending.
+ */
+function notifyNewFeedbackByEmail_(item) {
+  try {
+    const subject = '[Tholen audiowandeling] ' + item.kind;
+    const body = [
+      'Er is een nieuwe inzending geplaatst bij de Historische Audiowandeling Tholen.',
+      '',
+      'Type: ' + item.kind,
+      'Taal: ' + item.language,
+      'Sterren: ' + (item.rating || 'Niet opgegeven'),
+      'Status: ' + item.status,
+      '',
+      'Tekst/opmerking:',
+      item.text || '(Geen tekst toegevoegd)',
+      '',
+      'Je kunt de review beoordelen in het tabblad Reviews van de statistiekenspreadsheet.'
+    ].join('\\n');
+    MailApp.sendEmail(REVIEW_NOTIFICATION_EMAIL, subject, body);
+  } catch (mailError) {
+    console.error('E-mailmelding niet verzonden: ' + errorMessage_(mailError));
   }
 }
 
