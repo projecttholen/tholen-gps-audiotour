@@ -1,9 +1,9 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-26T03:17:43.750Z",
+  "updatedAt": "2026-12-26T10:18:35.456Z",
   "stats": {
-    "count": 11,
-    "average": 4.6
+    "count": 13,
+    "average": 4.5
   },
   "reviews": [
     {
@@ -40,6 +40,13 @@
       "translation": "Mooie leerzame wandeling",
       "rating": 5,
       "date": "14-12-2026 15:32:20"
+    },
+    {
+      "lang": "nl",
+      "text": "Ik vond het een prima route.",
+      "translation": "Ik vond het een prima route.",
+      "rating": 5,
+      "date": "26-12-2026 10:36:44"
     }
   ]
 }
