@@ -41,19 +41,6 @@ jobs:
           stops = json.loads(match.group(1)).get("de", {})
           if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
               raise SystemExit("German source must contain exactly 20 numbered stops")
-          voices = asyncio.run(asyncio.wait_for(edge_tts.list_voices(), timeout=45))
-          available = {v["ShortName"] for v in voices}
-          preferred = "de-DE-KatjaNeural"
-          if preferred not in available:
-              female = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE" and v.get("Gender") == "Female"]
-              others = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE"]
-              if not female and not others:
-                  raise SystemExit("No German voice available from free Edge TTS")
-              preferred = (female or others)[0]
-          female_fallbacks = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE" and v.get("Gender") == "Female" and v["ShortName"] != preferred]
-          other_fallbacks = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE" and v["ShortName"] != preferred and v["ShortName"] not in female_fallbacks]
-          candidates = [preferred] + female_fallbacks[:1] + other_fallbacks[:1]
-          print("German voice order:", candidates, flush=True)
           async def main():
               voices = await asyncio.wait_for(edge_tts.list_voices(), timeout=45)
               available = {v["ShortName"] for v in voices}
@@ -74,10 +61,10 @@ jobs:
               tmp.mkdir(parents=True)
               for n in range(1, 21):
                   lines = str(stops[str(n)]).strip().splitlines()
-                  if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\\b", lines[0].strip(), re.I):
+                  if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\b", lines[0].strip(), re.I):
                       lines = lines[1:]
-                  spoken = "\\n".join(lines).strip()
-                  spoken = re.sub(r"(?im)^\\s*\\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\\]]*\\]\\s*$", "", spoken).strip()
+                  spoken = "\n".join(lines).strip()
+                  spoken = re.sub(r"(?im)^\s*\\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\]]*\]\s*$", "", spoken).strip()
                   if not spoken:
                       raise RuntimeError(f"Empty German text at stop {n}")
                   target = tmp / f"stop-{n:02d}.mp3"
