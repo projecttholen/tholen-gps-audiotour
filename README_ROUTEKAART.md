@@ -1,10 +1,14 @@
-# Tholen historische audiowandeling – routekaart versie
+# Tholen historische audiowandeling — goedgekeurde route
 
-Deze versie gebruikt de aangeleverde GPS-opname `Gps_Audio_Stadswandeling_.gpx` als route voor de kaart.
+De actieve website gebruikt `route-map-data.js` voor de kaart en `Gps_Audio_Stadswandeling_.gpx` voor de GPX-download.
 
-De taalkeuze staat bovenaan de site als afzonderlijke knoppen met de vlag van het betreffende land:
-🇳🇱 🇬🇧 🇩🇪 🇫🇷 🇮🇹 🇪🇸 🇵🇹 🇩🇰 🇳🇴 🇸🇪 🇵🇱
+- 20 haltes.
+- 28 talen.
+- 204 GPS-trackpunten.
+- 20 GPX-waypoints.
+- Totale tracklengte: 2,181 km.
+- De kaarttrack en de GPX-download gebruiken dezelfde GPS-punten en haltecoördinaten.
 
-De 15 haltes zijn als genummerde punten op de GPS-route geplaatst. De tekstbestanden uit de bestaande productieversie blijven behouden.
+De route is afkomstig uit de door de gebruiker goedgekeurde Komoot-GPX `Wandeling.gpx` van 16 december 2026.
 
-De kaart gebruikt OpenStreetMap via Leaflet; daarvoor is internet nodig wanneer de site online wordt geopend.
+De kaart gebruikt Leaflet en OpenStreetMap. Voor kaarttegels is een internetverbinding nodig wanneer de website online wordt geopend.
