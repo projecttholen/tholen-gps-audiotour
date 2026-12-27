@@ -1,0 +1,119 @@
+name: Generate Slovak audio tour (20 stops)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-slovak-audio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remaining-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  generate-slovak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install free Edge TTS and FFmpeg
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Generate all 20 Slovak MP3 files and ZIP
+        run: |
+          python - <<'PY'
+          import asyncio, json, pathlib, re, zipfile, edge_tts
+          source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
+          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Cannot parse website text data")
+          data = json.loads(match.group(1))
+          stops = data.get("sk", {})
+          if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
+              raise SystemExit("Slovak source must contain exactly 20 stops")
+          voice_name = "sk-SK-ViktoriaNeural"
+          async def main():
+              voices = await edge_tts.list_voices()
+              available = {v["ShortName"] for v in voices}
+              if voice_name not in available:
+                  candidates = [v["ShortName"] for v in voices if v.get("Locale") == "sk-SK" and v.get("Gender") == "Female"]
+                  if not candidates:
+                      candidates = [v["ShortName"] for v in voices if v.get("Locale") == "sk-SK"]
+                  if not candidates:
+                      raise SystemExit("No Slovak Edge voice is available")
+                  voice = candidates[0]
+              else:
+                  voice = voice_name
+              out = pathlib.Path("audio/sk")
+              out.mkdir(parents=True, exist_ok=True)
+              for n in range(1, 21):
+                  text = str(stops[str(n)]).strip()
+                  lines = text.splitlines()
+                  if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION|SUSTOJIMAS)\b", lines[0].strip(), re.I):
+                      lines = lines[1:]
+                  spoken = "\n".join(lines).strip()
+                  if not spoken:
+                      raise RuntimeError(f"Empty spoken text at stop {n}")
+                  target = out / f"stop-{n:02d}.mp3"
+                  errors = []
+                  for attempt in range(1, 5):
+                      try:
+                          await edge_tts.Communicate(spoken, voice, rate="-10%", pitch="-1Hz").save(str(target))
+                          if target.is_file() and target.stat().st_size > 1000:
+                              print(f"Generated {target}: {target.stat().st_size} bytes, voice={voice}")
+                              break
+                          raise RuntimeError("MP3 empty or too small")
+                      except Exception as exc:
+                          errors.append(str(exc))
+                          if attempt == 4:
+                              raise RuntimeError(f"Slovak stop {n} failed: {' | '.join(errors)}")
+                          await asyncio.sleep(attempt * 5)
+              zip_path = pathlib.Path("tholen-audio-sk-20-stops.zip")
+              with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+                  for n in range(1, 21):
+                      p = out / f"stop-{n:02d}.mp3"
+                      z.write(p, arcname=p.name)
+          asyncio.run(main())
+          PY
+      - name: Verify all audio files
+        run: |
+          set -euo pipefail
+          test "$(find audio/sk -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
+          for n in $(seq -w 1 20); do
+            test -s "audio/sk/stop-$n.mp3"
+            ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/sk/stop-$n.mp3" | grep -Eq '^[0-9]+([.][0-9]+)?$'
+          done
+          test -s tholen-audio-sk-20-stops.zip
+          unzip -t tholen-audio-sk-20-stops.zip
+      - name: Commit Slovak audio and ZIP
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/sk tholen-audio-sk-20-stops.zip
+          git commit -m "Generate complete Slovak audio for all 20 stops"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Upload Slovak ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-audio-slovak-20-stops
+          path: tholen-audio-sk-20-stops.zip
+          retention-days: 90
