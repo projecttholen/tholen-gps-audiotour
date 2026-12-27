@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: german-audio-generation-v2
+  group: german-audio-generation-v3
   cancel-in-progress: false
 
 jobs:
