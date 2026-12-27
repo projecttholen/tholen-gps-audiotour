@@ -12,87 +12,118 @@
     },
     {
       "nr": 3,
-      "title": "Brugstraat",
+      "title": "Het Viskeperk",
       "audio": "audio/{lang}/stop-03.mp3"
     },
     {
       "nr": 4,
-      "title": "Stadhuis",
+      "title": "Brugstraat",
       "audio": "audio/{lang}/stop-04.mp3"
     },
     {
       "nr": 5,
-      "title": "Hoogstraat",
+      "title": "Stadhuis",
       "audio": "audio/{lang}/stop-05.mp3"
     },
     {
       "nr": 6,
-      "title": "Stoofstraat",
+      "title": "Hoogstraat",
       "audio": "audio/{lang}/stop-06.mp3"
     },
     {
       "nr": 7,
-      "title": "Markt",
+      "title": "Stoofstraat",
       "audio": "audio/{lang}/stop-07.mp3"
     },
     {
       "nr": 8,
-      "title": "Venkelstraat / Vlasmarkt / De Verwachting",
+      "title": "Markt",
       "audio": "audio/{lang}/stop-08.mp3"
     },
     {
       "nr": 9,
-      "title": "Tiny House / Oudelandsepoort",
+      "title": "Venkelstraat",
       "audio": "audio/{lang}/stop-09.mp3"
     },
     {
       "nr": 10,
-      "title": "Molen De Hoop / Vestingwallen",
+      "title": "Vlasmarkt",
       "audio": "audio/{lang}/stop-10.mp3"
     },
     {
       "nr": 11,
-      "title": "Grote Kerk",
+      "title": "Tiny house / Oudelandsepoort",
       "audio": "audio/{lang}/stop-11.mp3"
     },
     {
       "nr": 12,
-      "title": "Gasthuiskapel",
+      "title": "Molen De Hoop",
       "audio": "audio/{lang}/stop-12.mp3"
     },
     {
       "nr": 13,
-      "title": "Botermarkt",
+      "title": "Regentessestraat",
       "audio": "audio/{lang}/stop-13.mp3"
     },
     {
       "nr": 14,
-      "title": "Eendrachtsweg / oude tramlijn",
+      "title": "Grote of Onze Lieve Vrouwekerk",
       "audio": "audio/{lang}/stop-14.mp3"
     },
     {
       "nr": 15,
-      "title": "Terug naar de haven",
+      "title": "Gasthuiskapel",
       "audio": "audio/{lang}/stop-15.mp3"
+    },
+    {
+      "nr": 16,
+      "title": "Botermarkt",
+      "audio": "audio/{lang}/stop-16.mp3"
+    },
+    {
+      "nr": 17,
+      "title": "Eendrachtsweg / Oude Tramlijn",
+      "audio": "audio/{lang}/stop-17.mp3"
+    },
+    {
+      "nr": 18,
+      "title": "De Zoutkeet",
+      "audio": "audio/{lang}/stop-18.mp3"
+    },
+    {
+      "nr": 19,
+      "title": "Scheepswerf Van Duivendijk",
+      "audio": "audio/{lang}/stop-19.mp3"
+    },
+    {
+      "nr": 20,
+      "title": "Terug op de Haven",
+      "audio": "audio/{lang}/stop-20.mp3"
     }
   ],
   "start": "Camperplaats / Jachthaven De Kogge, Contre Escarpe 6, Tholen",
   "route": [
-    "haven",
-    "praathuisje",
-    "brugstraat",
-    "stadhuis",
-    "hoogstraat",
-    "stoofstraat",
-    "markt",
-    "venkelstraat/vlasmarkt/de verwachting",
-    "tiny house/oudelandsepoort",
-    "molen de hoop/vestingwallen",
-    "grote kerk",
-    "gasthuiskapel",
-    "botermarkt",
-    "eendrachtsweg/oude tramlijn",
-    "haven"
+    "De haven",
+    "Praathuisje",
+    "Het Viskeperk",
+    "Brugstraat",
+    "Stadhuis",
+    "Hoogstraat",
+    "Stoofstraat",
+    "Markt",
+    "Venkelstraat",
+    "Vlasmarkt",
+    "Tiny house / Oudelandsepoort",
+    "Molen De Hoop",
+    "Regentessestraat",
+    "Grote of Onze Lieve Vrouwekerk",
+    "Gasthuiskapel",
+    "Botermarkt",
+    "Eendrachtsweg / Oude Tramlijn",
+    "De Zoutkeet",
+    "Scheepswerf Van Duivendijk",
+    "Terug op de Haven"
   ],
-  "removed_stop": "Waterpoort"
+  "removed_stop": "Waterpoort",
+  "distance_km": 2.181
 }
