@@ -1,32 +1,5 @@
-STOP 01 — PŘÍSTAV
+Vítejte v Tholenu. Nacházíte se v přístavu, který byl po staletí důležitým místem rybolovu, obchodu a plavby. Představte si lodě vplouvající do přístavu a rybáře vracející se s úlovkem.
 
-[AMBIENCE — 12 sec]
-Klidná přístavní voda. Jemný vítr. Rackové v dálce. Nechte nejprve chvíli promlouvat okolí.
+Čeká vás procházka historickým centrem města. Cestou poznáte místa, která vyprávějí o bohaté minulosti Tholenu.
 
-[VOICE — klidně, vřele]
-Vítejte v Tholenu.
-
-Nechte na sebe nejprve chvíli nic působit. Podívejte se na vodu. Poslouchejte racky. Jemný zvuk stěžňů, lan a vody narážející do nábřeží.
-
-Tady naše procházka začíná, u přístavu.
-
-Voda byla pro Tholen vždy něč víc než jen krásná vyhlídka. Určovala, kde město leželo, jak lidé cestovali a z čeho žili. Připlouvaly sem lodě s rybami, mušlemi a zbožím. A za městem byla místa, kde se chovaly ústřice a slávky.
-
-Chov ústřic z této oblasti ve dvacátém století nakonec zmizel. Krutá zima v letech 1962 až 1963 způsobila mezi ústřicemi obrovský úhyn. Kvůli dlouhé době potřebné k vypěstování nových ústřic a kvůli měnícím se podmínkám ve vodě už nebyla obnova hospodářsky rentabilní.
-
-Také chov slávek se výrazně změnil. Deltawerken a hráz Oesterdam změnily proudění vody a obsah soli v této části Oosterschelde.
-
-Přesto vztah k vodě zůstal.
-
-Dnešní přístav byl vybudován v roce 1826 ve starém, slaném obranném příkopu, po povodních v letech 1808 a 1825. Přístav, který dnes vidíte, je tedy sám o sobě součástí proměny města.
-
-[PAUSE — 2 sec]
-
-Ještě jednou se rozhlédněte.
-
-Vidíte klidný přístav. Pod tímto klidným povrchem se však skrývá příběh práce, čekání, plavby, bouří a přizpůsobování se změnám.
-
-[TRANSITION]
-Nyní se vydejte směrem k dřevěnému Praathuisje. Dostaneme se k místu, kde kdysi stála Vodní brána.
-
-Odtud pokračujte směrem k Praathuisje. Přístav mějte po pravé straně.
+Vydejte se k dřevěnému domku, kterému se říká Praathuisje. Přístav mějte po pravé ruce. Nedaleko se kdysi nacházela bývalá Vodní brána, Waterpoort.

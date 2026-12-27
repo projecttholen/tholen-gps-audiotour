@@ -1,51 +1,5 @@
-﻿PRZYSTANEK 10 — MOLEN DE HOOP / MURY FORTYFIKACYJNE
+Znajdujesz się na Vlasmarkt. Na końcu stoi wiatrak zbożowy De Verwachting. Młyn przypomina o znaczeniu rolnictwa i przetwarzania zbóż dla okolicznych mieszkańców.
 
-[GŁOS — spokojny, z przestrzenią]
-Przed tobą jest Mill De Hoop.
+Nazwa De Verwachting, czyli „Nadzieja”, bardzo dobrze pasuje do tego młyna. Młynarz był przecież zawsze zależny od wiatru. Bez odpowiedniego wiatru żarna nie mogły pracować.
 
-Rada miejska nakazała wybudowanie kamiennego młyna w 1736 roku.
-
-Młyn działa tylko wtedy, gdy jest wiatr. A to później stało się problemem.
-
-W XIX wieku drzewa na kanałach urosły tak wysoko, że utrudniały wiatr. W związku z tym zwiększono kadłub młyna o około 5 metrów 60.
-
-To wyjaśnia uderzająco smukły kształt, który teraz widzisz.
-
-Następnie rozejrzyj się wokół siebie.
-
-Stoisz na części starej fortecy.
-
-Kiedyś te mury obronne oznaczały coś zupełnie innego. Tutaj były fosy, umocnienia, bramy i żołnierze. Granica pomiędzy wnętrzem a zewnętrzem była tu dosłownie widoczna.
-
-Teraz jest zielono.
-
-Idziesz tam.
-
-Może tam spaceruje pies.
-
-Może ktoś siedzi na ławce.
-
-Ale kształt krajobrazu nadal zdradza starą fortecę.
-
-[PAUSE — 2 sec]
-
-To jest wyjątkowe w przypadku Tholena.
-
-Nie musisz już widzieć ścian, żeby zrozumieć, że kiedyś tu były.
-
-[PRZEJŚCIE – instrukcja chodzenia]
-Udajemy się teraz do Grote Kerk.
-
-Wróć z młyna w kierunku Oudelandsepoort. Wracasz więc przez wał w stronę miejsca, z którego przed chwilą przyszedłeś.
-
-Po drodze zwróć szczególną uwagę na dom o nazwie „Molenvliet”.
-
-Przejdź obok tego domu i wejdź na ścieżkę spacerową znajdującą się bezpośrednio obok Molenvliet.
-
-Podążaj tą ścieżką przez około 70 metrów, aż do Regentessestraat.
-
-Nazwa tej ulicy nawiązuje do sierocińca, który stał tu w latach 1631-1786. Był to zakład dla sierot, zarządzany przez regentów i regentów. Sierociniec był częścią życia społecznego miasta: dzieci pozbawione rodziców otrzymywały tu schronienie i opiekę.
-
-Idąc tędy, nie widać już samego sierocińca. Ale nazwa ulicy podtrzymuje pamięć o tym szczególnym miejscu w historii Tholen.
-
-Z Regentessestraat idziemy dalej do Grote Kerk.
+Kontynuuj spacer w stronę Oudelandsepoort.

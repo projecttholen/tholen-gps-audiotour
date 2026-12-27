@@ -1,32 +1,17 @@
-﻿ARRÊT 01 — LE PORT
+STOP 01 — LE PORT
 
-[AMBIANCE – 12 sec]
-Eau du port calme. Vent doux. Mouettes au loin. Laissez d’abord l’environnement parler de lui-même.
-
-[VOIX – calme, chaleureuse]
 Bienvenue à Tholen.
 
-N'absorbez rien au début. Regardez l'eau. Écoutez les mouettes. Au doux bruit des mâts, des lignes et de l'eau contre le quai.
+Prenez un instant pour regarder l’eau et écouter les mouettes, les mâts, les cordages et le clapotis contre le quai. Notre promenade commence ici, au port.
 
-Notre promenade commence ici, au port.
+Pour Tholen, l’eau a toujours été bien davantage qu’un joli paysage. Elle a déterminé l’emplacement de la ville, les déplacements de ses habitants et leurs moyens de subsistance. Les bateaux y apportaient du poisson, des coquillages et des marchandises. À l’extérieur de la ville, on élevait des huîtres et des moules.
 
-Pour Tholen, l’eau a toujours été bien plus qu’une simple vue magnifique. Il déterminait où se trouvait la ville, comment les gens se déplaçaient et de quoi ils vivaient. Les navires arrivaient ici avec du poisson, des crustacés et des marchandises. Et en dehors de la ville se trouvaient les lieux d’élevage d’huîtres et de moules.
+L’ostréiculture a finalement disparu de cette région au XXe siècle. Le rude hiver de 1962-1963 a provoqué une mortalité massive des huîtres. Le temps nécessaire pour en élever de nouvelles et les changements des conditions de l’eau ont rendu la reprise économiquement impossible.
 
-La culture ostréicole a fini par disparaître de cette région au XXe siècle. L'hiver rigoureux de 1962 à 1963 a provoqué une énorme mortalité chez les huîtres. En raison du temps nécessaire à l’élevage de nouvelles huîtres et des conditions changeantes de l’eau, la récupération n’était plus rentable.
+La culture des moules a elle aussi profondément changé. Les travaux du Delta et le barrage de l’Oesterdam ont modifié les courants et la salinité de cette partie de l’Escaut oriental.
 
-La culture des moules a également radicalement changé. Les Travaux du Delta et de l'Oesterdam ont modifié le mouvement de l'eau et la salinité dans cette partie de l'Escaut oriental.
+Pourtant, le lien avec l’eau est resté. Le port actuel a été aménagé en 1826 dans un ancien fossé salé des fortifications, après les inondations de 1808 et de 1825. Le port que vous voyez est donc lui-même le témoin de l’évolution de la ville.
 
-Pourtant, la relation avec l’eau perdure.
+Regardez encore une fois autour de vous. Ce port semble paisible, mais son histoire est faite de travail, d’attente, de navigation, de tempêtes et d’adaptation.
 
-Le port actuel a été construit en 1826 dans d'anciennes douves salées, après les inondations de 1808 et 1825. Le port que vous voyez aujourd'hui fait lui-même partie du changement urbain.
-
-[PAUSE — 2 sec]
-
-Regardez encore une fois autour de vous.
-
-Vous voyez un port tranquille. Mais sous cette surface calme se cache une histoire de travail, d’attente, de navigation, d’assaut et d’adaptation.
-
-[TRANSITION]
-Marchez maintenant vers le Chat House en bois. Là, nous arrivons à l’endroit où se trouvait autrefois la Porte de l’Eau.
-
-De là, marchez vers le Praathuisje. Gardez le port sur votre droite.
+Dirigez-vous maintenant vers le petit pavillon en bois, le Praathuisje. Gardez le port à votre droite. Nous arrivons à l’endroit où se trouvait autrefois la porte de l’Eau, la Waterpoort.

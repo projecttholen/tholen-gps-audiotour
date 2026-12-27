@@ -1,25 +1,15 @@
-﻿ARRÊT 02 — PARLER MAISON
+STOP 02 — LE PRAATHUISJE
 
-[VOIX – légèrement plus claire]
-Vous êtes maintenant au Praathuisje.
+Vous voici devant le Praathuisje.
 
-Un petit bâtiment, mais le lieu raconte une grande histoire.
+Ce petit bâtiment se trouve dans un lieu chargé d’histoire. C’est ici que se dressait autrefois la Waterpoort, une entrée de la ville fortifiée. Tholen reçut ses droits de ville en 1366, puis fut protégée par des remparts, des portes et des fossés. Plus tard, pendant la guerre de Quatre-Vingts Ans, le système défensif fut considérablement agrandi avec des bastions et des douves.
 
-Ici se trouvait autrefois la Porte de l'Eau : une entrée de la ville fortifiée. Tholen reçut le droit de cité en 1366 et fut ensuite fortifiée par des murs, des portes et des forteresses. Plus tard, pendant la guerre de Quatre-Vingts Ans, la défense fut à nouveau étendue en un système beaucoup plus vaste de remparts, de douves et de places fortes.
+Essayez d’imaginer ce lieu à cette époque. Ce n’était pas une promenade paisible, mais une véritable frontière. La ville se trouvait à l’intérieur ; au-delà s’étendaient la campagne et l’eau. Pour entrer, il fallait franchir une porte.
 
-Essayez d’imaginer à quel point cet endroit était différent à l’époque.
+Le Praathuisje actuel avait une tout autre fonction. Selon l’itinéraire pédestre de la commune, les habitants âgés s’y retrouvaient pour échanger les dernières nouvelles.
 
-Il ne s'agit pas d'un itinéraire de promenade tranquille, mais d'une frontière claire. À l’intérieur se trouvait la ville. Dehors, il y avait la terre et l'eau. Quiconque voulait entrer dans la ville devait passer par une porte.
+C’est une belle continuité : autrefois, on entrait ici dans la ville ; plus tard, les gens s’y retrouvaient pour discuter et partager des histoires.
 
-L’actuelle Praathuisje a une fonction complètement différente. Selon le parcours municipal, les résidents plus âgés se réunissaient ici pour échanger les dernières nouvelles.
+C’est exactement ce que nous allons faire à notre tour : découvrir les récits de Tholen au fil de notre promenade.
 
-En fait, c'est sympa.
-
-Il y a des siècles, c'était un endroit où l'on entrait dans la ville par une porte. Plus tard, c'est devenu un lieu où les gens se rencontraient et échangeaient des histoires.
-
-[PAUSE — 2 sec]
-
-Et c'est exactement ce que nous allons faire maintenant : recueillir les histoires de Tholen en marchant.
-
-[TRANSITION]
-Depuis le Praathuisje, marchez jusqu'à la vieille ville et dirigez-vous vers Brugstraat.
+Depuis le Praathuisje, prenez l’escalier pour traverser la digue et restez à gauche. Après environ 100 mètres, vous arriverez au Viskeperk.
