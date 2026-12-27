@@ -34,7 +34,7 @@ jobs:
       - name: Generate all 20 Portuguese tracks
         run: |
           python - <<'PY'
-          import asyncio, json, pathlib, re, shutil, zipfile
+          import subprocess, json, pathlib, re, shutil, zipfile
           import edge_tts
           source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
           match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
@@ -43,7 +43,7 @@ jobs:
           stops = json.loads(match.group(1)).get("pt", {})
           if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
               raise SystemExit("Portuguese source must contain exactly 20 numbered stops")
-          async def main():
+          def main():
               # Avoid the separate voice-directory request: test known free European
               # Portuguese voices directly, with female voices first.
               candidates = ["pt-PT-RaquelNeural", "pt-PT-FernandaNeural", "pt-PT-DuarteNeural"]
@@ -63,7 +63,12 @@ jobs:
                   for voice in candidates:
                       for attempt in range(1, 2):
                           try:
-                              await asyncio.wait_for(edge_tts.Communicate(text, voice, rate="-10%", pitch="-1Hz").save(str(target)), timeout=35)
+                              result = subprocess.run(
+                                  ["edge-tts", "--voice", voice, "--rate=-10%", "--pitch=-1Hz", "--text", text, "--write-media", str(target)],
+                                  capture_output=True, text=True, timeout=40
+                              )
+                              if result.returncode != 0:
+                                  raise RuntimeError(result.stderr[-1000:] or f"edge-tts exited {result.returncode}")
                               if target.is_file() and target.stat().st_size > 1000:
                                   print(f"Generated stop {n}/20 with {voice}: {target.stat().st_size} bytes", flush=True)
                                   break
@@ -89,7 +94,7 @@ jobs:
                   for n in range(1, 21):
                       p = out / f"stop-{n:02d}.mp3"
                       z.write(p, arcname=p.name)
-          asyncio.run(main())
+          main()
           PY
       - name: Verify all 20 MP3 files and ZIP integrity
         run: |
