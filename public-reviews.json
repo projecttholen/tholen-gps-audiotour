@@ -1,9 +1,52 @@
 {
   "ok": true,
-  "updatedAt": "2026-12-27T15:19:11.164Z",
+  "updatedAt": "2026-12-27T16:39:58.125Z",
   "stats": {
     "count": 0,
     "average": 0
   },
-  "reviews": []
+  "reviews": [
+    {
+      "lang": "en",
+      "text": "It is wonderfull",
+      "translation": "Het is geweldig.",
+      "rating": 5,
+      "date": "10-12-2026 21:41:39"
+    },
+    {
+      "lang": "es",
+      "text": "Voy a contar esto en España.",
+      "translation": "Ik ga dit verhaal in Spanje vertellen.",
+      "rating": 5,
+      "date": "10-12-2026 22:34:38"
+    },
+    {
+      "lang": "fr",
+      "text": "une promenade éducative",
+      "translation": "een educatieve wandeling",
+      "rating": 4,
+      "date": "11-12-2026 12:36:52"
+    },
+    {
+      "lang": "nl",
+      "text": "Een mooie wandeling door het historische Tholen. Alles was goed verzorgd.",
+      "translation": "Een mooie wandeling door het historische Tholen. Alles was goed verzorgd.",
+      "rating": 4,
+      "date": "12-12-2026 22:16:19"
+    },
+    {
+      "lang": "nl",
+      "text": "Mooie leerzame wandeling",
+      "translation": "Mooie leerzame wandeling",
+      "rating": 5,
+      "date": "14-12-2026 15:32:20"
+    },
+    {
+      "lang": "nl",
+      "text": "Ik vond het een prima route.",
+      "translation": "Ik vond het een prima route.",
+      "rating": 5,
+      "date": "26-12-2026 10:36:44"
+    }
+  ]
 }
