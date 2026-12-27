@@ -44,8 +44,7 @@ function setup() {
   ensureHeaderColumn_(ss.getSheetByName(REVIEW_SHEET_NAME), 'Bezoekerscode');
   ensureHeaderColumn_(ss.getSheetByName(LOG_SHEET_NAME), 'Bezoekerscode');
   ensureHeaderColumn_(ss.getSheetByName(LOG_SHEET_NAME), 'Aantal deelnemers');
-  PropertiesService.getScriptProperties().setProperty('THOLEN_EXCEL_TOKEN', '9cA_fbMMykJJeaGQkLeC9CnEyMuq2q8mS9VTt3_QfP1NHnix');
-
+  // Configure THOLEN_EXCEL_TOKEN manually in Script Properties; never commit secrets here.
   // Controleer alleen de koppen; bestaande gegevens worden niet gewist.
   validateHeaders_(ss.getSheetByName(REVIEW_SHEET_NAME), REVIEW_HEADERS, ['Tijdstip','Taalcode','Oorspronkelijke review','Nederlandse vertaling','Publicatiestatus']);
   validateHeaders_(ss.getSheetByName(LOG_SHEET_NAME), LOG_HEADERS, ['Tijdstip','Type','Taalcode','Taal','Beoordeling (1–5)','Opmerking (optioneel)']);
