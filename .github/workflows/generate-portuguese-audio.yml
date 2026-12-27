@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: portuguese-audio-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate-portuguese:
@@ -44,7 +44,7 @@ jobs:
           if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
               raise SystemExit("Portuguese source must contain exactly 20 numbered stops")
           async def main():
-              voices = await asyncio.wait_for(edge_tts.list_voices(), timeout=45)
+              voices = await asyncio.wait_for(edge_tts.list_voices(), timeout=25)
               available = {v["ShortName"] for v in voices}
               preferred = "pt-PT-RaquelNeural"
               if preferred not in available:
@@ -70,9 +70,9 @@ jobs:
                   errors = []
                   print(f"Starting Portuguese stop {n}/20", flush=True)
                   for voice in candidates:
-                      for attempt in range(1, 3):
+                      for attempt in range(1, 2):
                           try:
-                              await asyncio.wait_for(edge_tts.Communicate(text, voice, rate="-10%", pitch="-1Hz").save(str(target)), timeout=75)
+                              await asyncio.wait_for(edge_tts.Communicate(text, voice, rate="-10%", pitch="-1Hz").save(str(target)), timeout=35)
                               if target.is_file() and target.stat().st_size > 1000:
                                   print(f"Generated stop {n}/20 with {voice}: {target.stat().st_size} bytes", flush=True)
                                   break
@@ -82,7 +82,7 @@ jobs:
                               if target.exists():
                                   target.unlink()
                               print(f"Retry/fallback stop {n}: {errors[-1]}", flush=True)
-                              if attempt < 2:
+                              if attempt < 1:
                                   await asyncio.sleep(3)
                       else:
                           continue
