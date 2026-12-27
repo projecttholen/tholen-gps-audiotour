@@ -1,0 +1,72 @@
+name: Package and verify language audio ZIPs
+
+on:
+  push:
+    paths:
+      - ".github/workflows/package-all-language-audio-zips.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: package-all-language-audio-zips
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Verify 20 playable MP3s and create ZIPs
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib, subprocess, zipfile
+          languages = "ar bg cs da de en es et fi fr ga gr hr hu is it lt lv mt nl no pl ro sk sl sv tr".split()
+          for language in languages:
+              folder = pathlib.Path("audio") / language
+              expected = [f"stop-{n:02d}.mp3" for n in range(1, 21)]
+              actual = sorted(p.name for p in folder.glob("stop-*.mp3"))
+              if actual != expected:
+                  raise SystemExit(f"{language}: expected exactly 20 MP3s, found {len(actual)}")
+              for name in expected:
+                  path = folder / name
+                  if not path.is_file() or path.stat().st_size < 1000:
+                      raise SystemExit(f"{language}/{name}: missing or too small")
+                  probe = subprocess.run(
+                      ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                      capture_output=True, text=True, timeout=20
+                  )
+                  if probe.returncode != 0 or float(probe.stdout.strip() or 0) <= 0:
+                      raise SystemExit(f"{language}/{name}: MP3 is not decodable: {probe.stderr[-500:]}")
+              archive = pathlib.Path(f"tholen-audio-{language}-20-stops.zip")
+              with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+                  for name in expected:
+                      z.write(folder / name, arcname=name)
+              with zipfile.ZipFile(archive) as z:
+                  if z.testzip() is not None or sorted(z.namelist()) != expected:
+                      raise SystemExit(f"{language}: ZIP integrity check failed")
+              print(f"{language}: 20 MP3s decoded; ZIP verified ({archive.stat().st_size} bytes)", flush=True)
+          PY
+      - name: Commit verified language ZIPs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tholen-audio-*-20-stops.zip
+          git commit -m "Package and verify all language audio ZIP archives"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
