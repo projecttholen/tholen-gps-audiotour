@@ -1,0 +1,155 @@
+name: Repair and verify all 28 language assets
+
+on:
+  push:
+    paths:
+      - ".github/workflows/repair-language-assets.yml"
+      - "teksten-data_28_talen_FINAL.js"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remaining-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free Edge TTS and FFmpeg
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Export all 560 translated text files and regenerate Spanish and Estonian audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import asyncio
+          import json
+          import pathlib
+          import re
+          import zipfile
+          import edge_tts
+
+          source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
+          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Cannot read THOLEN_TEXTS")
+          data = json.loads(match.group(1))
+          languages = sorted(data)
+          if len(languages) != 28:
+              raise SystemExit(f"Expected 28 languages, found {len(languages)}")
+
+          # Keep the canonical per-language text files in sync with the website data.
+          for lang in languages:
+              stops = data[lang]
+              if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
+                  raise SystemExit(f"{lang}: expected exactly 20 numbered texts")
+              out = pathlib.Path("teksten") / lang
+              out.mkdir(parents=True, exist_ok=True)
+              for n in range(1, 21):
+                  text = str(stops[str(n)]).strip()
+                  if not text:
+                      raise SystemExit(f"{lang}: stop {n} is empty")
+                  (out / f"stop-{n:02d}.txt").write_text(text + "\\n", encoding="utf-8")
+
+          preferred = {"es": "es-ES-ElviraNeural", "et": "et-EE-AnuNeural"}
+          locales = {"es": "es-ES", "et": "et-EE"}
+
+          async def main():
+              voices = await edge_tts.list_voices()
+              available = {v["ShortName"] for v in voices}
+              for lang in ("es", "et"):
+                  locale = locales[lang]
+                  voice = preferred[lang]
+                  if voice not in available:
+                      candidates = [v["ShortName"] for v in voices
+                                    if v.get("Locale") == locale and v.get("Gender") == "Female"]
+                      if not candidates:
+                          candidates = [v["ShortName"] for v in voices if v.get("Locale") == locale]
+                      if not candidates:
+                          raise SystemExit(f"No Edge TTS voice available for {locale}")
+                      voice = candidates[0]
+                  print(f"Generating {lang} with {voice}")
+                  out = pathlib.Path("audio") / lang
+                  out.mkdir(parents=True, exist_ok=True)
+                  for n in range(1, 21):
+                      spoken = str(data[lang][str(n)]).strip()
+                      lines = spoken.splitlines()
+                      if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\\b", lines[0].strip(), re.I):
+                          lines = lines[1:]
+                      spoken = "\\n".join(lines).strip()
+                      if not spoken:
+                          raise RuntimeError(f"No spoken text: {lang} stop {n}")
+                      target = out / f"stop-{n:02d}.mp3"
+                      errors = []
+                      for attempt in range(1, 5):
+                          try:
+                              await edge_tts.Communicate(spoken, voice, rate="-10%", pitch="-1Hz").save(str(target))
+                              if target.is_file() and target.stat().st_size > 1000:
+                                  print(f"OK {lang}/{target.name}: {target.stat().st_size} bytes")
+                                  break
+                              raise RuntimeError("empty or incomplete MP3")
+                          except Exception as exc:
+                              errors.append(str(exc))
+                              if attempt == 4:
+                                  raise RuntimeError(f"{lang} stop {n} failed: {' | '.join(errors)}")
+                              await asyncio.sleep(4 * attempt)
+                  zip_path = pathlib.Path(f"tholen-audio-{lang}-20-stops.zip")
+                  with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+                      for n in range(1, 21):
+                          p = out / f"stop-{n:02d}.mp3"
+                          z.write(p, arcname=p.name)
+                  if zip_path.stat().st_size == 0:
+                      raise RuntimeError(f"Empty ZIP for {lang}")
+              pathlib.Path("language-asset-audit.txt").write_text(
+                  "28 languages checked; 20 text files per language; Spanish and Estonian audio regenerated.\\n",
+                  encoding="utf-8"
+              )
+          asyncio.run(main())
+          PY
+
+      - name: Verify all 560 MP3 files and all 560 text files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for lang in ar bg cs da de en es et fi fr ga gr hr hu is it lt lv mt nl no pl pt ro sk sl sv tr; do
+            test "$(find "teksten/$lang" -maxdepth 1 -name 'stop-*.txt' -type f | wc -l)" -eq 20
+            test "$(find "audio/$lang" -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
+            for n in $(seq -w 1 20); do
+              test -s "teksten/$lang/stop-$n.txt"
+              test -s "audio/$lang/stop-$n.mp3"
+              ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/$lang/stop-$n.mp3" | grep -Eq '^[0-9]+([.][0-9]+)?$'
+            done
+          done
+          test -s tholen-audio-es-20-stops.zip
+          test -s tholen-audio-et-20-stops.zip
+          echo "PASS: 28 languages x 20 texts and 28 languages x 20 valid MP3 files."
+
+      - name: Commit repaired and verified assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add teksten audio/es audio/et tholen-audio-es-20-stops.zip tholen-audio-et-20-stops.zip language-asset-audit.txt
+          if git diff --cached --quiet; then
+            echo "All language assets already match."
+          else
+            git commit -m "Repair Spanish and Estonian and sync all 28 language assets"
+            git push origin HEAD:main
+          fi
