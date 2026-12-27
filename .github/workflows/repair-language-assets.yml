@@ -48,7 +48,7 @@ jobs:
           import edge_tts
 
           source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
-          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
+          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
           if not match:
               raise SystemExit("Cannot read THOLEN_TEXTS")
           data = json.loads(match.group(1))
@@ -67,7 +67,7 @@ jobs:
                   text = str(stops[str(n)]).strip()
                   if not text:
                       raise SystemExit(f"{lang}: stop {n} is empty")
-                  (out / f"stop-{n:02d}.txt").write_text(text + "\\n", encoding="utf-8")
+                  (out / f"stop-{n:02d}.txt").write_text(text + "\n", encoding="utf-8")
 
           preferred = {"es": "es-ES-ElviraNeural", "et": "et-EE-AnuNeural"}
           locales = {"es": "es-ES", "et": "et-EE"}
@@ -92,9 +92,9 @@ jobs:
                   for n in range(1, 21):
                       spoken = str(data[lang][str(n)]).strip()
                       lines = spoken.splitlines()
-                      if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\\b", lines[0].strip(), re.I):
+                      if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\b", lines[0].strip(), re.I):
                           lines = lines[1:]
-                      spoken = "\\n".join(lines).strip()
+                      spoken = "\n".join(lines).strip()
                       if not spoken:
                           raise RuntimeError(f"No spoken text: {lang} stop {n}")
                       target = out / f"stop-{n:02d}.mp3"
@@ -119,7 +119,7 @@ jobs:
                   if zip_path.stat().st_size == 0:
                       raise RuntimeError(f"Empty ZIP for {lang}")
               pathlib.Path("language-asset-audit.txt").write_text(
-                  "28 languages checked; 20 text files per language; Spanish and Estonian audio regenerated.\\n",
+                  "28 languages checked; 20 text files per language; Spanish and Estonian audio regenerated.\n",
                   encoding="utf-8"
               )
           asyncio.run(main())
