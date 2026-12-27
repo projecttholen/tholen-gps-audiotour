@@ -315,6 +315,8 @@ let gpsWatchId = null;
 let gpsUserMarker = null;
 let gpsFirstFix = true;
 const automaticallyPlayedStops = new Set();
+const automaticPlayPending = new Set();
+const automaticPlayLastAttempt = new Map();
 const startButton = document.getElementById("start");
 const gpsStatus = document.createElement("span");
 gpsStatus.className = "gps-status";
@@ -322,7 +324,27 @@ gpsStatus.setAttribute("role", "status");
 gpsStatus.setAttribute("aria-live", "polite");
 startButton.insertAdjacentElement("afterend", gpsStatus);
 
+function unlockTourAudioForWalk() {
+  const lang = (typeof currentLang === "string" && currentLang) ? currentLang : "nl";
+  const player = window.tholenAudio || new Audio();
+  window.tholenAudio = player;
+  player.src = `audio/${lang}/stop-01.mp3`;
+  player.muted = true;
+  player.load();
+  // Start muted audio directly inside the user's tap on "Start wandeling".
+  // This unlocks later GPS-triggered audio on mobile browsers that require a gesture.
+  const unlocking = player.play();
+  if (unlocking && typeof unlocking.then === "function") {
+    unlocking.then(() => {
+      player.pause();
+      try { player.currentTime = 0; } catch (e) {}
+      player.muted = false;
+    }).catch(() => { player.muted = false; });
+  }
+}
+
 function startGpsWalk() {
+  unlockTourAudioForWalk();
   document.getElementById("map").scrollIntoView({behavior:"smooth",block:"start"});
   setTimeout(()=>map.fitBounds(bounds,{padding:[25,25]}),450);
 
@@ -363,20 +385,29 @@ function startGpsWalk() {
       startButton.disabled = false;
       startButton.textContent = "✓ GPS ACTIEF";
 
-      // Automatische audio volgt strikt de routevolgorde: 1, 2, 3, ... 15.
-      // Een volgende halte mag pas automatisch starten nadat de vorige is afgespeeld.
-      // Dit voorkomt dat een dichtbijgelegen halte (bijvoorbeeld 15) halte 2 overslaat.
-      if (accuracy <= 35) {
+      // Automatische audio volgt de routevolgorde. Een halte telt pas als afgespeeld
+      // nadat de browser het starten van de audio heeft bevestigd.
+      if (accuracy <= 50) {
         const nextStop = ROUTE_MAP_DATA.stops.find(
           stop => !automaticallyPlayedStops.has(stop.nr)
         );
         if (nextStop) {
           const distance = distanceMeters(lat, lon, nextStop.lat, nextStop.lon);
-          if (distance <= 25) {
-            automaticallyPlayedStops.add(nextStop.nr);
+          const lastAttempt = automaticPlayLastAttempt.get(nextStop.nr) || 0;
+          if (distance <= 25 && !automaticPlayPending.has(nextStop.nr) && Date.now() - lastAttempt >= 15000) {
             const card = document.querySelectorAll("#stops .card")[nextStop.nr - 1];
-            if (card) playStop(nextStop.nr, card);
-            gpsStatus.textContent = "Je bent bij halte " + nextStop.nr + ". De audio wordt gestart.";
+            if (card) {
+              automaticPlayPending.add(nextStop.nr);
+              automaticPlayLastAttempt.set(nextStop.nr, Date.now());
+              playStop(nextStop.nr, card).then(started => {
+                if (started) {
+                  automaticallyPlayedStops.add(nextStop.nr);
+                  gpsStatus.textContent = "Je bent bij halte " + nextStop.nr + ". De audio wordt afgespeeld.";
+                } else {
+                  gpsStatus.textContent = "Je bent bij halte " + nextStop.nr + ". Tik op Audio als het afspelen niet vanzelf start.";
+                }
+              }).finally(() => automaticPlayPending.delete(nextStop.nr));
+            }
           }
         }
       }
@@ -946,7 +977,11 @@ async function renderStops(){
     box.appendChild(card);
     cards.push([s,card]);
     card.querySelector(".kaart").onclick=()=>{map.setView([s.lat,s.lon],18);stopMarkers[s.nr-1].openPopup();window.scrollTo({top:0,behavior:"smooth"})};
-    card.querySelector(".play").onclick=()=>playStop(s.nr,card);
+    card.querySelector(".play").onclick=()=>{
+      playStop(s.nr,card).then(started=>{
+        if(started) automaticallyPlayedStops.add(s.nr);
+      });
+    };
   }
   await Promise.all(cards.map(async ([s,card])=>{
     const t=await loadText(currentLang,s.nr);
@@ -955,13 +990,16 @@ async function renderStops(){
 }
 let speech=null;
 function playStop(nr,card){
-  if(window.tholenAudio){try{window.tholenAudio.pause();}catch(e){}}
   const lang=(typeof currentLang==="string"&&currentLang)?currentLang:"nl";
   // Audiotelling via stats.php is verwijderd: GitHub Pages voert PHP niet uit.
   const src=`audio/${lang}/stop-${String(nr).padStart(2,"0")}.mp3`;
-  const player=new Audio(src);
+  const player=window.tholenAudio || new Audio();
+  try { player.pause(); } catch(e) {}
+  player.muted=false;
+  player.src=src;
+  player.load();
   window.tholenAudio=player;
-  player.play().catch(()=>{
+  return player.play().then(()=>true).catch(async()=>{
     let p=card.querySelector(".audio-fallback");
     if(!p){
       p=document.createElement("audio");
@@ -972,7 +1010,12 @@ function playStop(nr,card){
       card.querySelector(".stop-actions").after(p);
     }
     p.src=src;
-    p.play().catch(()=>{});
+    try {
+      await p.play();
+      return true;
+    } catch(e) {
+      return false;
+    }
   });
 }
 
@@ -1122,6 +1165,8 @@ document.getElementById("continueRoute").addEventListener("click", () => {
 document.getElementById("restartRoute").addEventListener("click", () => {
   routeDecision = "restart";
   automaticallyPlayedStops.clear();
+  automaticPlayPending.clear();
+  automaticPlayLastAttempt.clear();
   gpsFirstFix = true;
   routeChoice.hidden = true;
   languageChoices.hidden = false;
