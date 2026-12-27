@@ -1,0 +1,137 @@
+name: Generate German audio tour safely (20 stops)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-german-audio-v2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: german-audio-generation-v2
+  cancel-in-progress: false
+
+jobs:
+  generate-german:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install free Edge TTS and FFmpeg
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Generate 20 German tracks with a hard timeout per request
+        run: |
+          python - <<'PY'
+          import asyncio, json, pathlib, re, shutil, subprocess, sys, zipfile
+          import edge_tts
+          source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
+          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Cannot parse website text data")
+          stops = json.loads(match.group(1)).get("de", {})
+          if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
+              raise SystemExit("German source must contain exactly 20 numbered stops")
+          voices = asyncio.run(edge_tts.list_voices())
+          available = {v["ShortName"] for v in voices}
+          preferred = "de-DE-KatjaNeural"
+          if preferred not in available:
+              female = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE" and v.get("Gender") == "Female"]
+              others = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE"]
+              if not female and not others:
+                  raise SystemExit("No German voice available from free Edge TTS")
+              preferred = (female or others)[0]
+          female_fallbacks = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE" and v.get("Gender") == "Female" and v["ShortName"] != preferred]
+          other_fallbacks = [v["ShortName"] for v in voices if v.get("Locale") == "de-DE" and v["ShortName"] != preferred and v["ShortName"] not in female_fallbacks]
+          candidates = [preferred] + female_fallbacks[:1] + other_fallbacks[:1]
+          print("German voice order:", candidates, flush=True)
+          tmp = pathlib.Path("audio/de-generated-v2")
+          if tmp.exists():
+              shutil.rmtree(tmp)
+          tmp.mkdir(parents=True)
+          cli = shutil.which("edge-tts")
+          if not cli:
+              raise SystemExit("edge-tts command not found")
+          for n in range(1, 21):
+              lines = str(stops[str(n)]).strip().splitlines()
+              if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\b", lines[0].strip(), re.I):
+                  lines = lines[1:]
+              spoken = "\n".join(lines).strip()
+              spoken = re.sub(r"(?im)^\s*\[(?:AMBIENCE|VOICE|PAUSE|TRANSITION)[^\]]*\]\s*$", "", spoken).strip()
+              if not spoken:
+                  raise RuntimeError(f"Empty German text at stop {n}")
+              txt = tmp / f"stop-{n:02d}.txt"
+              txt.write_text(spoken, encoding="utf-8")
+              target = tmp / f"stop-{n:02d}.mp3"
+              errors = []
+              print(f"Starting German stop {n}/20", flush=True)
+              for voice in candidates:
+                  for attempt in range(1, 3):
+                      try:
+                          subprocess.run([cli, "--voice", voice, "--file", str(txt), "--write-media", str(target), "--rate=-10%", "--pitch=-1Hz"], check=True, timeout=90, capture_output=True, text=True)
+                          if target.is_file() and target.stat().st_size > 1000:
+                              print(f"Generated stop {n}/20 with {voice}: {target.stat().st_size} bytes", flush=True)
+                              break
+                          raise RuntimeError("MP3 missing or too small")
+                      except Exception as exc:
+                          errors.append(f"{voice} attempt {attempt}: {type(exc).__name__}: {exc}")
+                          if target.exists():
+                              target.unlink()
+                          print(f"Retry/fallback stop {n}: {errors[-1]}", flush=True)
+                  else:
+                      continue
+                  break
+              else:
+                  raise RuntimeError(f"German stop {n} failed: {' | '.join(errors)}")
+          # Keep the existing committed audio untouched until every new track exists.
+          out = pathlib.Path("audio/de")
+          out.mkdir(parents=True, exist_ok=True)
+          for n in range(1, 21):
+              shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
+          zip_path = pathlib.Path("tholen-audio-de-20-stops.zip")
+          with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+              for n in range(1, 21):
+                  p = out / f"stop-{n:02d}.mp3"
+                  z.write(p, arcname=p.name)
+          shutil.rmtree(tmp)
+          PY
+      - name: Verify all 20 MP3 files and ZIP integrity
+        run: |
+          set -euo pipefail
+          test "$(find audio/de -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
+          for n in $(seq -w 1 20); do
+            test -s "audio/de/stop-$n.mp3"
+            duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/de/stop-$n.mp3")"
+            python -c "import sys; d=float(sys.argv[1]); assert d > 0" "$duration"
+          done
+          test -s tholen-audio-de-20-stops.zip
+          unzip -t tholen-audio-de-20-stops.zip
+      - name: Commit German audio and ZIP
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/de tholen-audio-de-20-stops.zip
+          git commit -m "Generate verified German audio for all 20 stops"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Upload German ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-audio-german-20-stops
+          path: tholen-audio-de-20-stops.zip
+          retention-days: 90
