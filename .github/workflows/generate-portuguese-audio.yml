@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: portuguese-audio-generation
+  group: portuguese-audio-generation-v2
   cancel-in-progress: true
 
 jobs:
