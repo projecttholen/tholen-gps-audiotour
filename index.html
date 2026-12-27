@@ -324,6 +324,8 @@ gpsStatus.setAttribute("role", "status");
 gpsStatus.setAttribute("aria-live", "polite");
 startButton.insertAdjacentElement("afterend", gpsStatus);
 
+let audioUnlockPromise = Promise.resolve();
+
 function unlockTourAudioForWalk() {
   const lang = (typeof currentLang === "string" && currentLang) ? currentLang : "nl";
   const player = window.tholenAudio || new Audio();
@@ -331,15 +333,17 @@ function unlockTourAudioForWalk() {
   player.src = `audio/${lang}/stop-01.mp3`;
   player.muted = true;
   player.load();
-  // Start muted audio directly inside the user's tap on "Start wandeling".
-  // This unlocks later GPS-triggered audio on mobile browsers that require a gesture.
+  // Unlock audio inside the user's tap, then let GPS playback wait until
+  // this short muted unlock has fully finished (prevents a pause/play race).
   const unlocking = player.play();
   if (unlocking && typeof unlocking.then === "function") {
-    unlocking.then(() => {
+    audioUnlockPromise = unlocking.then(() => {
       player.pause();
       try { player.currentTime = 0; } catch (e) {}
       player.muted = false;
     }).catch(() => { player.muted = false; });
+  } else {
+    audioUnlockPromise = Promise.resolve();
   }
 }
 
@@ -387,7 +391,7 @@ function startGpsWalk() {
 
       // Automatische audio volgt de routevolgorde. Een halte telt pas als afgespeeld
       // nadat de browser het starten van de audio heeft bevestigd.
-      if (accuracy <= 50) {
+      if (accuracy <= 100) {
         const nextStop = ROUTE_MAP_DATA.stops.find(
           stop => !automaticallyPlayedStops.has(stop.nr)
         );
@@ -399,7 +403,7 @@ function startGpsWalk() {
             if (card) {
               automaticPlayPending.add(nextStop.nr);
               automaticPlayLastAttempt.set(nextStop.nr, Date.now());
-              playStop(nextStop.nr, card).then(started => {
+              audioUnlockPromise.then(() => playStop(nextStop.nr, card)).then(started => {
                 if (started) {
                   automaticallyPlayedStops.add(nextStop.nr);
                   gpsStatus.textContent = "Je bent bij halte " + nextStop.nr + ". De audio wordt afgespeeld.";
