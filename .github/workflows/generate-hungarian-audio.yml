@@ -33,9 +33,9 @@ jobs:
       - name: Generate all 20 Hungarian MP3 files and ZIP
         run: |
           python - <<'PY'
-          import asyncio, json, pathlib, re, zipfile, edge_tts
+          import asyncio, json, pathlib, re, zipfile, edge_tts, shutil
           source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
-          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
+          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
           if not match:
               raise SystemExit("Cannot parse website text data")
           data = json.loads(match.group(1))
@@ -44,47 +44,61 @@ jobs:
               raise SystemExit("Hungarian source must contain exactly 20 stops")
           preferred = "hu-HU-NoemiNeural"
           async def main():
-              voices = await edge_tts.list_voices()
+              voices = await asyncio.wait_for(edge_tts.list_voices(), timeout=45)
               available = {v["ShortName"] for v in voices}
               if preferred in available:
                   voice = preferred
               else:
-                  candidates = [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU" and v.get("Gender") == "Female"]
-                  if not candidates:
-                      candidates = [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU"]
-                  if not candidates:
+                  female = [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU" and v.get("Gender") == "Female"]
+                  any_hu = [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU"]
+                  if not female and not any_hu:
                       raise SystemExit("No Hungarian Edge TTS voice is available")
-                  voice = candidates[0]
-              out = pathlib.Path("audio/hu")
-              out.mkdir(parents=True, exist_ok=True)
+                  voice = (female or any_hu)[0]
+              fallback_female = [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU" and v.get("Gender") == "Female" and v["ShortName"] != voice]
+              fallback_any = [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU" and v["ShortName"] != voice and v["ShortName"] not in fallback_female]
+              candidates = [voice] + fallback_female[:1] + fallback_any[:1]
+              print("Hungarian voices to try:", candidates, flush=True)
+              temp = pathlib.Path("audio/hu-generated")
+              if temp.exists():
+                  shutil.rmtree(temp)
+              temp.mkdir(parents=True)
               for n in range(1, 21):
+                  print(f"Starting Hungarian stop {n}/20", flush=True)
                   text = str(stops[str(n)]).strip()
                   lines = text.splitlines()
-                  if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|PARADA|ÁLLOMÁS)\b", lines[0].strip(), re.I):
+                  if lines and re.match(r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ÁLLOMÁS)\\b", lines[0].strip(), re.I):
                       lines = lines[1:]
-                  spoken = "\n".join(lines).strip()
+                  spoken = "\\n".join(lines).strip()
                   if not spoken:
                       raise RuntimeError(f"Empty spoken text at stop {n}")
-                  target = out / f"stop-{n:02d}.mp3"
+                  target = temp / f"stop-{n:02d}.mp3"
                   errors = []
-                  candidates = [voice] + [v["ShortName"] for v in voices if v.get("Locale") == "hu-HU" and v["ShortName"] != voice]
                   for candidate in candidates:
-                      for attempt in range(1, 5):
+                      for attempt in range(1, 3):
                           try:
-                              await edge_tts.Communicate(spoken, candidate, rate="-10%", pitch="-1Hz").save(str(target))
+                              await asyncio.wait_for(edge_tts.Communicate(spoken, candidate, rate="-10%", pitch="-1Hz").save(str(target)), timeout=75)
                               if target.is_file() and target.stat().st_size > 1000:
-                                  print(f"Generated {target}: {target.stat().st_size} bytes, voice={candidate}")
+                                  print(f"Generated stop {n}/20: {target.stat().st_size} bytes, voice={candidate}", flush=True)
                                   break
                               raise RuntimeError("MP3 empty or too small")
                           except Exception as exc:
-                              errors.append(f"{candidate} attempt {attempt}: {exc}")
-                              if attempt < 4:
-                                  await asyncio.sleep(attempt * 5)
+                              errors.append(f"{candidate} attempt {attempt}: {type(exc).__name__}: {exc}")
+                              if target.exists():
+                                  target.unlink()
+                              print(f"Retry/fallback stop {n}: {errors[-1]}", flush=True)
+                              if attempt < 2:
+                                  await asyncio.sleep(3)
                       else:
                           continue
                       break
                   else:
                       raise RuntimeError(f"Hungarian stop {n} failed: {' | '.join(errors)}")
+              # Replace existing audio only after all 20 new files have succeeded.
+              out = pathlib.Path("audio/hu")
+              out.mkdir(parents=True, exist_ok=True)
+              for n in range(1, 21):
+                  shutil.copy2(temp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
+              shutil.rmtree(temp)
               zip_path = pathlib.Path("tholen-audio-hu-20-stops.zip")
               with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
                   for n in range(1, 21):
