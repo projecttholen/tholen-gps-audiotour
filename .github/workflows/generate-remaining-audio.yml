@@ -22,13 +22,14 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
+      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
 
 concurrency:
   group: remaining-audio-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -148,10 +149,9 @@ jobs:
                   target.parent.mkdir(parents=True, exist_ok=True)
                   spoken = text.strip()
                   lines = spoken.splitlines()
-                  if lines and re.match(
-                      r"^(?:STOPP?|PARADA|HALTE|STATION|HALT|ESTACIÓN|ESTACION)\b",
-                      lines[0].strip(), re.I
-                  ):
+                  # Every stop-11 translation in this batch starts with a heading line.
+                  # Remove that line regardless of the language-specific heading word.
+                  if lines:
                       lines = lines[1:]
                   spoken = "\n".join(lines).strip()
                   spoken = re.sub(
