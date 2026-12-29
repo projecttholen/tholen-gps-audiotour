@@ -1,0 +1,135 @@
+name: Generate Icelandic audio tour (20 stops)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-icelandic-audio.yml"
+      - "teksten-data_28_talen_FINAL.js"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remaining-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  generate-icelandic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free Edge TTS and FFmpeg
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Generate all 20 Icelandic MP3 tracks
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, shutil, subprocess, time, zipfile
+          source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
+          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Cannot parse website text data")
+          stops = json.loads(match.group(1)).get("is", {})
+          if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
+              raise SystemExit("Icelandic source must contain exactly 20 numbered stops")
+
+          voices = ["is-IS-GudrunNeural", "is-IS-GunnarNeural"]
+          tmp = pathlib.Path("audio/is-generated")
+          if tmp.exists():
+              shutil.rmtree(tmp)
+          tmp.mkdir(parents=True)
+
+          for n in range(1, 21):
+              text = str(stops[str(n)]).strip()
+              text = re.sub(r"^STOP\s*0?\d+[^\n]*\n+", "", text, count=1, flags=re.I).strip()
+              if not text:
+                  raise RuntimeError(f"Empty Icelandic text at stop {n}")
+              target = tmp / f"stop-{n:02d}.mp3"
+              errors = []
+              generated = False
+              print(f"Starting Icelandic stop {n}/20", flush=True)
+              for voice in voices:
+                  for attempt in range(1, 4):
+                      try:
+                          result = subprocess.run(
+                              ["edge-tts", "--voice", voice, "--rate=-8%", "--pitch=-1Hz", "--text", text, "--write-media", str(target)],
+                              capture_output=True, text=True, timeout=150
+                          )
+                          if result.returncode != 0:
+                              raise RuntimeError(result.stderr[-1200:] or f"edge-tts exited {result.returncode}")
+                          if target.is_file() and target.stat().st_size > 1000:
+                              print(f"Generated ga/{target.name} with {voice}, attempt {attempt}: {target.stat().st_size} bytes", flush=True)
+                              generated = True
+                              break
+                          raise RuntimeError("MP3 missing or too small")
+                      except Exception as exc:
+                          errors.append(f"{voice} attempt {attempt}: {type(exc).__name__}: {exc}")
+                          if target.exists():
+                              target.unlink()
+                          print(f"Retry Icelandic stop {n} ({voice}): {errors[-1]}", flush=True)
+                          time.sleep(10 * attempt)
+                  if generated:
+                      break
+              if not generated:
+                  raise RuntimeError(f"Icelandic stop {n} failed after retries: {' | '.join(errors)}")
+
+          out = pathlib.Path("audio/is")
+          out.mkdir(parents=True, exist_ok=True)
+          for n in range(1, 21):
+              shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
+          shutil.rmtree(tmp)
+
+          with zipfile.ZipFile("tholen-audio-is-20-stops.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for n in range(1, 21):
+                  p = out / f"stop-{n:02d}.mp3"
+                  z.write(p, arcname=p.name)
+          PY
+
+      - name: Verify all 20 MP3 files and ZIP integrity
+        run: |
+          set -euo pipefail
+          test "$(find audio/is -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
+          for n in $(seq -w 1 20); do
+            test -s "audio/is/stop-$n.mp3"
+            duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/is/stop-$n.mp3")"
+            python -c "import sys; d=float(sys.argv[1]); assert d > 0" "$duration"
+          done
+          test -s tholen-audio-is-20-stops.zip
+          unzip -t tholen-audio-is-20-stops.zip
+
+      - name: Commit Icelandic audio and ZIP
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/is tholen-audio-is-20-stops.zip
+          git commit -m "Generate verified Icelandic audio for all 20 stops"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Upload Icelandic ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-audio-icelandic-20-stops
+          path: tholen-audio-is-20-stops.zip
+          if-no-files-found: error
+          retention-days: 90
