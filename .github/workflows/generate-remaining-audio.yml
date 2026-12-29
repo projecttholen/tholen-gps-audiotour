@@ -22,14 +22,13 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
-      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
 
 concurrency:
   group: remaining-audio-generation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate:
