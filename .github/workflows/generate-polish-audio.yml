@@ -73,7 +73,7 @@ jobs:
                           if result.returncode != 0:
                               raise RuntimeError(result.stderr[-1200:] or f"edge-tts exited {result.returncode}")
                           if target.is_file() and target.stat().st_size > 1000:
-                              print(f"Generated ga/{target.name} with {voice}, attempt {attempt}: {target.stat().st_size} bytes", flush=True)
+                              print(f"Generated pl/{target.name} with {voice}, attempt {attempt}: {target.stat().st_size} bytes", flush=True)
                               generated = True
                               break
                           raise RuntimeError("MP3 missing or too small")
