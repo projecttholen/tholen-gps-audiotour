@@ -49,9 +49,9 @@ jobs:
               raise SystemExit("Polish source must contain exactly 20 numbered stops")
 
           voices = ["pl-PL-ZofiaNeural", "pl-PL-MarekNeural"]
-          # Only the three corrected Polish stops are regenerated.
-          # The other 17 verified MP3 files remain untouched.
-          changed_stops = [3, 13, 20]
+          # Only the two corrected Polish stops are regenerated.
+          # The other 18 verified MP3 files remain untouched.
+          changed_stops = [1, 2]
           tmp = pathlib.Path("audio/pl-generated")
           if tmp.exists():
               shutil.rmtree(tmp)
