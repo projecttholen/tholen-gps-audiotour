@@ -1,12 +1,8 @@
-name: Generate Icelandic audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-icelandic-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/is/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

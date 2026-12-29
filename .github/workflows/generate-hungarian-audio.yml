@@ -1,11 +1,8 @@
-name: Generate Hungarian audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-hungarian-audio.yml"
+      - "teksten/hu/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

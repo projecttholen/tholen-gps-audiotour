@@ -1,12 +1,8 @@
-name: Generate Danish audio with free Piper TTS
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-danish-piper.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/da/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

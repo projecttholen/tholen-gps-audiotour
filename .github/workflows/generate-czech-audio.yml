@@ -1,12 +1,8 @@
-name: Generate Czech audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-czech-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/cs/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

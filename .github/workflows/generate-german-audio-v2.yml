@@ -1,11 +1,8 @@
-name: Generate German audio tour safely (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-german-audio-v2.yml"
+      - "teksten/de/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

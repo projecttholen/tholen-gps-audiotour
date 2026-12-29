@@ -1,11 +1,8 @@
-name: Generate Finnish audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-finnish-audio.yml"
+      - "teksten/fi/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

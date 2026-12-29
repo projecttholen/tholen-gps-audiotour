@@ -1,12 +1,8 @@
-name: Generate Arabic audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-arabic-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/ar/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

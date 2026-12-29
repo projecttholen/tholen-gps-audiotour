@@ -1,12 +1,8 @@
-name: Generate Dutch audio tour
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-dutch-audio.yml"
-      - "teksten/nl/stop-*.txt"
+      - "teksten/nl/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 
