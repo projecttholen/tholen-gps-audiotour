@@ -25,8 +25,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install free Edge TTS
-        run: python -m pip install --upgrade pip edge-tts
+      - name: Install free Edge TTS and FFmpeg
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
 
       - name: Generate all 20 Spanish MP3 files
         shell: bash
@@ -44,7 +47,7 @@ jobs:
           stops = data.get("es")
           if not isinstance(stops, dict) or len(stops) != 20:
               raise SystemExit(f"Expected 20 Spanish stops, found {len(stops) if stops else 0}")
-          changed_stops = [9, 10, 11, 16, 18, 20]
+          changed_stops = [9, 10, 11, 12, 16, 18, 20]
           outdir = pathlib.Path("audio/es")
           outdir.mkdir(parents=True, exist_ok=True)
 
