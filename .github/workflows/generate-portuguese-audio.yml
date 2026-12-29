@@ -1,12 +1,8 @@
-name: Generate Portuguese audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-portuguese-audio.yml"
       - "teksten/pt/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

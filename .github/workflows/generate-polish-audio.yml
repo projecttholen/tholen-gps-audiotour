@@ -1,12 +1,8 @@
-name: Generate Polish audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-polish-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/pl/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

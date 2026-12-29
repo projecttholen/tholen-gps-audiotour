@@ -1,11 +1,8 @@
-name: Generate Slovenian audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-slovenian-audio.yml"
+      - "teksten/sl/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

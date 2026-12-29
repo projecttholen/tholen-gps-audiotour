@@ -1,12 +1,8 @@
-name: Generate Romanian audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-romanian-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/ro/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

@@ -1,12 +1,5 @@
-name: Repair and verify all 28 language assets
-
 on:
-  push:
-    paths:
-      - ".github/workflows/repair-language-assets.yml"
-      - "teksten-data_28_talen_FINAL.js"
   workflow_dispatch:
-
 permissions:
   contents: write
 

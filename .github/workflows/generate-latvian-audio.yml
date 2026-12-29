@@ -1,11 +1,8 @@
-name: Generate Latvian audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-latvian-audio.yml"
+      - "teksten/lv/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

@@ -1,12 +1,5 @@
-name: Generate remaining 26 language audio tours
-
 on:
-  push:
-    paths:
-      - ".github/workflows/generate-remaining-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
   workflow_dispatch:
-
 permissions:
   contents: write
 

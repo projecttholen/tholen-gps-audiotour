@@ -1,14 +1,8 @@
-
-# Spanish voice: Elvira, generated with the free Edge TTS engine.
-name: Generate Spanish audio tour
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-spanish-audio.yml"
-      - "teksten-data_28_talen_FINAL.js"
+      - "teksten/es/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 

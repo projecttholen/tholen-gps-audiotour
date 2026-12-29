@@ -1,11 +1,8 @@
-name: Generate Slovak audio tour (20 stops)
-
 on:
   push:
     paths:
-      - ".github/workflows/generate-slovak-audio.yml"
+      - "teksten/sk/**"
   workflow_dispatch:
-
 permissions:
   contents: write
 
