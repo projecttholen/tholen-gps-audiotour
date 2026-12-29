@@ -22,13 +22,14 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
+      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
 
 concurrency:
   group: remaining-audio-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -102,7 +103,7 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = ["lt","hu","de","sk","mt","no","lv","gr","hr","bg","ar","da","tr","sl","fi","it","en","cs","fr","sv","et"]
+          CHANGED_LANGUAGES = ["lt","hu","de","sk","mt","no","lv","gr","hr","bg","ar","tr","fi","it","en","cs","fr","et"]
           CHANGED_STOPS = [11]
 
           async def main():
@@ -279,8 +280,16 @@ jobs:
           if git diff --cached --quiet; then
             echo "No audio changes to commit."
           else
-            git commit -m "Regenerate stop 11 audio for 21 corrected languages"
-            git push origin HEAD:main
+            git commit -m "Regenerate stop 11 audio for 18 corrected languages"
+            for attempt in 1 2 3 4 5; do
+              git fetch origin main
+              git rebase origin/main
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              sleep 5
+            done
+            exit 1
           fi
 
       - name: Upload all 26 language ZIP files
