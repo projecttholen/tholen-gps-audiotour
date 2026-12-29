@@ -12,12 +12,12 @@ permissions:
 
 concurrency:
   group: romanian-audio-generation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   generate-romanian:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,65 +34,61 @@ jobs:
       - name: Generate all 20 Romanian tracks
         run: |
           python - <<'PY'
-          import subprocess, json, pathlib, re, shutil, zipfile
-          import edge_tts
+          import subprocess, json, pathlib, re, shutil, zipfile, time
           source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
-          match = re.search(r"window\.THOLEN_TEXTS\s*=\s*(\{.*\})\s*;?\s*$", source, re.S)
+          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
           if not match:
               raise SystemExit("Cannot parse website text data")
           stops = json.loads(match.group(1)).get("ro", {})
           if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
               raise SystemExit("Romanian source must contain exactly 20 numbered stops")
-          def main():
-              # Avoid the separate voice-directory request: test known free European
-              # Romanian voices directly, with female voices first.
-              candidates = ["ro-RO-AlinaNeural", "ro-RO-EmilNeural", "ro-RO-EmilNeural"]
-              print("Testing Romanian voices directly:", candidates, flush=True)
-              tmp = pathlib.Path("audio/ro-generated")
-              if tmp.exists():
-                  shutil.rmtree(tmp)
-              tmp.mkdir(parents=True)
-              for n in range(1, 21):
-                  text = str(stops[str(n)]).strip()
-                  text = re.sub(r"^(?:PARAGEM|PARADA|STOP|HALTE)\s+\d+[^\n]*\n+", "", text, count=1, flags=re.I).strip()
-                  if not text:
-                      raise RuntimeError(f"Empty Romanian text at stop {n}")
-                  target = tmp / f"stop-{n:02d}.mp3"
-                  errors = []
-                  print(f"Starting Romanian stop {n}/20 with direct voice test", flush=True)
-                  for voice in candidates:
-                      for attempt in range(1, 2):
-                          try:
-                              result = subprocess.run(
-                                  ["edge-tts", "--voice", voice, "--rate=-10%", "--pitch=-1Hz", "--text", text, "--write-media", str(target)],
-                                  capture_output=True, text=True, timeout=40
-                              )
-                              if result.returncode != 0:
-                                  raise RuntimeError(result.stderr[-1000:] or f"edge-tts exited {result.returncode}")
-                              if target.is_file() and target.stat().st_size > 1000:
-                                  print(f"Generated stop {n}/20 with {voice}: {target.stat().st_size} bytes", flush=True)
-                                  break
-                              raise RuntimeError("MP3 missing or too small")
-                          except Exception as exc:
-                              errors.append(f"{voice} attempt {attempt}: {type(exc).__name__}: {exc}")
-                              if target.exists():
-                                  target.unlink()
-                              print(f"Retry/fallback stop {n}: {errors[-1]}", flush=True)
-                      else:
-                          continue
-                      break
-                  else:
-                      raise RuntimeError(f"Romanian stop {n} failed: {' | '.join(errors)}")
-              out = pathlib.Path("audio/ro")
-              out.mkdir(parents=True, exist_ok=True)
-              for n in range(1, 21):
-                  shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
+          candidates = ["ro-RO-AlinaNeural", "ro-RO-EmilNeural"]
+          tmp = pathlib.Path("audio/ro-generated")
+          if tmp.exists():
               shutil.rmtree(tmp)
-              with zipfile.ZipFile("tholen-audio-ro-20-stops.zip", "w", zipfile.ZIP_DEFLATED) as z:
-                  for n in range(1, 21):
-                      p = out / f"stop-{n:02d}.mp3"
-                      z.write(p, arcname=p.name)
-          main()
+          tmp.mkdir(parents=True)
+          for n in range(1, 21):
+              text = str(stops[str(n)]).strip()
+              text = re.sub(r"^(?:PARAGEM|PARADA|STOP|HALTE)\\s+\\d+[^\\n]*\\n+", "", text, count=1, flags=re.I).strip()
+              if not text:
+                  raise RuntimeError(f"Empty Romanian text at stop {n}")
+              target = tmp / f"stop-{n:02d}.mp3"
+              errors = []
+              print(f"Starting Romanian stop {n}/20", flush=True)
+              generated = False
+              for voice in candidates:
+                  for attempt in range(1, 4):
+                      try:
+                          result = subprocess.run(
+                              ["edge-tts", "--voice", voice, "--rate=-10%", "--pitch=-1Hz", "--text", text, "--write-media", str(target)],
+                              capture_output=True, text=True, timeout=150
+                          )
+                          if result.returncode != 0:
+                              raise RuntimeError(result.stderr[-1200:] or f"edge-tts exited {result.returncode}")
+                          if target.is_file() and target.stat().st_size > 1000:
+                              print(f"Generated stop {n}/20 with {voice}, attempt {attempt}: {target.stat().st_size} bytes", flush=True)
+                              generated = True
+                              break
+                          raise RuntimeError("MP3 missing or too small")
+                      except Exception as exc:
+                          errors.append(f"{voice} attempt {attempt}: {type(exc).__name__}: {exc}")
+                          if target.exists():
+                              target.unlink()
+                          print(f"Retry stop {n} ({voice}): {errors[-1]}", flush=True)
+                          time.sleep(10 * attempt)
+                  if generated:
+                      break
+              if not generated:
+                  raise RuntimeError(f"Romanian stop {n} failed after retries: {' | '.join(errors)}")
+          out = pathlib.Path("audio/ro")
+          out.mkdir(parents=True, exist_ok=True)
+          for n in range(1, 21):
+              shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
+          shutil.rmtree(tmp)
+          with zipfile.ZipFile("tholen-audio-ro-20-stops.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for n in range(1, 21):
+                  p = out / f"stop-{n:02d}.mp3"
+                  z.write(p, arcname=p.name)
           PY
       - name: Verify all 20 MP3 files and ZIP integrity
         run: |
