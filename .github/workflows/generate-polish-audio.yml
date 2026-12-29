@@ -51,7 +51,7 @@ jobs:
           voices = ["pl-PL-ZofiaNeural", "pl-PL-MarekNeural"]
           # Only the four corrected Polish stops are regenerated.
           # The other 16 verified MP3 files remain untouched.
-          changed_stops = [10, 16, 17, 18]
+          changed_stops = [4]
           tmp = pathlib.Path("audio/pl-generated")
           if tmp.exists():
               shutil.rmtree(tmp)
