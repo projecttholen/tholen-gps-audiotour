@@ -44,7 +44,7 @@ jobs:
           stops = data.get("es")
           if not isinstance(stops, dict) or len(stops) != 20:
               raise SystemExit(f"Expected 20 Spanish stops, found {len(stops) if stops else 0}")
-          changed_stops = [9, 10]
+          changed_stops = [9, 10, 11, 16, 18, 20]
           outdir = pathlib.Path("audio/es")
           outdir.mkdir(parents=True, exist_ok=True)
 
