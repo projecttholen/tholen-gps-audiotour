@@ -78,8 +78,6 @@ jobs:
                               if target.exists():
                                   target.unlink()
                               print(f"Retry/fallback stop {n}: {errors[-1]}", flush=True)
-                              if attempt < 1:
-                                  await asyncio.sleep(3)
                       else:
                           continue
                       break
