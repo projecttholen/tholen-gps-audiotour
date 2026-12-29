@@ -22,13 +22,14 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
+      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
 
 concurrency:
   group: remaining-audio-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -102,7 +103,7 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = ["da","gr","sl","sv"]
+          CHANGED_LANGUAGES = ["da","gr","sl"]
           CHANGED_STOPS = [11]
 
           async def main():
@@ -279,8 +280,9 @@ jobs:
           if git diff --cached --quiet; then
             echo "No audio changes to commit."
           else
-            git commit -m "Regenerate stop 11 audio for 4 corrected languages"
+            git commit -m "Regenerate stop 11 audio for 3 corrected languages"
             rm -f generated-languages.txt failed-languages.txt
+            git clean -fd
             for attempt in 1 2 3 4 5; do
               git fetch origin main
               git rebase origin/main
