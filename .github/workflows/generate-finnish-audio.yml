@@ -1,7 +1,4 @@
 on:
-  push:
-    paths:
-      - "teksten/fi/**"
   workflow_dispatch:
 permissions:
   contents: write

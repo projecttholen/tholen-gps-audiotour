@@ -1,4 +1,27 @@
 on:
+  push:
+    paths:
+      - "teksten/lt/**"
+      - "teksten/hu/**"
+      - "teksten/de/**"
+      - "teksten/sk/**"
+      - "teksten/mt/**"
+      - "teksten/no/**"
+      - "teksten/lv/**"
+      - "teksten/gr/**"
+      - "teksten/hr/**"
+      - "teksten/bg/**"
+      - "teksten/ar/**"
+      - "teksten/da/**"
+      - "teksten/tr/**"
+      - "teksten/sl/**"
+      - "teksten/fi/**"
+      - "teksten/it/**"
+      - "teksten/en/**"
+      - "teksten/cs/**"
+      - "teksten/fr/**"
+      - "teksten/sv/**"
+      - "teksten/et/**"
   workflow_dispatch:
 permissions:
   contents: write
@@ -78,6 +101,9 @@ jobs:
           missing_languages = EXPECTED - found
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
+
+          CHANGED_LANGUAGES = ["lt","hu","de","sk","mt","no","lv","gr","hr","bg","ar","da","tr","sl","fi","it","en","cs","fr","sv","et"]
+          CHANGED_STOPS = [11]
 
           async def main():
               voice_records = await edge_tts.list_voices()
@@ -176,45 +202,42 @@ jobs:
 
               generated = {}
               failed = {}
-              for code, voice in selected.items():
+              for code in CHANGED_LANGUAGES:
+                  if code not in selected:
+                      failed[code] = "no compatible Edge TTS voice available"
+                      continue
+                  voice = selected[code]
                   stops = data[code]
                   if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
                       failed[code] = "expected exactly 20 numbered stops"
-                      print(f"FAILED LANGUAGE {code}: {failed[code]}")
                       continue
 
-                  existing = [
+                  files = [
                       pathlib.Path("audio") / code / f"stop-{n:02d}.mp3"
                       for n in range(1, 21)
                   ]
-                  if all(p.is_file() and p.stat().st_size > 0 for p in existing):
-                      files = existing
-                      print(f"Already complete: {code}; rebuilding ZIP from committed MP3s")
-                  else:
-                      # Do not let one language failure cancel the other 25.
-                      for p in existing:
-                          if p.exists():
-                              p.unlink()
-                      files = []
-                      try:
-                          for n in range(1, 21):
-                              files.append(
-                                  await make_track(code, n, stops[str(n)], voice)
-                              )
-                      except Exception as exc:
-                          failed[code] = str(exc)
-                          print(f"FAILED LANGUAGE {code}: {exc}")
-                          continue
+                  missing = [str(p) for p in files if not p.is_file() or p.stat().st_size == 0]
+                  if missing:
+                      failed[code] = "existing audio incomplete; preserved files and skipped: " + ", ".join(missing)
+                      print(f"FAILED LANGUAGE {code}: {failed[code]}")
+                      continue
 
-                  generated[code] = files
+                  try:
+                      for n in CHANGED_STOPS:
+                          await make_track(code, n, stops[str(n)], voice)
+                  except Exception as exc:
+                      failed[code] = str(exc)
+                      print(f"FAILED LANGUAGE {code}: {exc}")
+                      continue
+
                   zip_path = pathlib.Path(f"tholen-audio-{code}-20-stops.zip")
                   with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
                       for file in files:
                           archive.write(file, arcname=file.name)
                   if zip_path.stat().st_size == 0:
                       failed[code] = "empty ZIP"
-                      generated.pop(code, None)
                       raise RuntimeError(f"Empty ZIP: {zip_path}")
+                  generated[code] = files
                   print(f"PACKAGED {zip_path} ({zip_path.stat().st_size} bytes)")
 
               pathlib.Path("generated-languages.txt").write_text(
@@ -239,6 +262,7 @@ jobs:
             [ -n "$lang" ] || continue
             test "$(find "audio/$lang" -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
             test -s "tholen-audio-$lang-20-stops.zip"
+            unzip -t "tholen-audio-$lang-20-stops.zip" >/dev/null
           done < generated-languages.txt
           echo "Verified all successfully generated language folders and ZIP files."
           echo "Languages completed:"
@@ -252,12 +276,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           while IFS= read -r lang; do
             [ -n "$lang" ] || continue
-            git add -f "audio/$lang"
+            git add -f "audio/$lang" "tholen-audio-$lang-20-stops.zip"
           done < generated-languages.txt
           if git diff --cached --quiet; then
             echo "No audio changes to commit."
           else
-            git commit -m "Generate 520 audio tour tracks for 26 languages"
+            git commit -m "Regenerate stop 11 audio for 21 corrected languages"
             git push origin HEAD:main
           fi
 
