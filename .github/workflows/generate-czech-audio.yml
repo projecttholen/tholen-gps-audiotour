@@ -1,0 +1,134 @@
+name: Generate Czech audio tour (20 stops)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/generate-czech-audio.yml"
+      - "teksten-data_28_talen_FINAL.js"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: remaining-audio-generation
+  cancel-in-progress: false
+
+jobs:
+  generate-czech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install free Edge TTS and FFmpeg
+        run: |
+          python -m pip install --upgrade pip edge-tts
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Generate all 20 Czech tracks safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, re, shutil, subprocess, zipfile
+
+          source = pathlib.Path("teksten-data_28_talen_FINAL.js").read_text(encoding="utf-8")
+          match = re.search(r"window\\.THOLEN_TEXTS\\s*=\\s*(\\{.*\\})\\s*;?\\s*$", source, re.S)
+          if not match:
+              raise SystemExit("Cannot parse canonical text data")
+          stops = json.loads(match.group(1)).get("cs", {})
+          if len(stops) != 20 or any(str(n) not in stops for n in range(1, 21)):
+              raise SystemExit("Czech source must contain exactly 20 numbered stops")
+
+          candidates = ["cs-CZ-VlastaNeural", "cs-CZ-AntoninNeural"]
+          tmp = pathlib.Path("audio/cs-generated")
+          if tmp.exists():
+              shutil.rmtree(tmp)
+          tmp.mkdir(parents=True)
+
+          for n in range(1, 21):
+              spoken = str(stops[str(n)]).strip()
+              spoken = re.sub(r"^ZASTÁVKA\\s*0?\\d+[^\\n]*\\n+", "", spoken, count=1, flags=re.I).strip()
+              if not spoken:
+                  raise RuntimeError(f"Empty Czech text at stop {n}")
+              target = tmp / f"stop-{n:02d}.mp3"
+              errors = []
+              success = False
+              for voice in candidates:
+                  for attempt in range(1, 4):
+                      try:
+                          result = subprocess.run(
+                              ["edge-tts", "--voice", voice, "--rate=-8%", "--pitch=-1Hz",
+                               "--text", spoken, "--write-media", str(target)],
+                              capture_output=True, text=True, timeout=90
+                          )
+                          if result.returncode != 0:
+                              raise RuntimeError(result.stderr[-1200:] or f"edge-tts exited {result.returncode}")
+                          if target.is_file() and target.stat().st_size > 1000:
+                              print(f"Generated Czech stop {n}/20 with {voice}: {target.stat().st_size} bytes", flush=True)
+                              success = True
+                              break
+                          raise RuntimeError("MP3 missing or too small")
+                      except Exception as exc:
+                          errors.append(f"{voice} attempt {attempt}: {type(exc).__name__}: {exc}")
+                          if target.exists():
+                              target.unlink()
+                          print(f"Retry/fallback stop {n}: {errors[-1]}", flush=True)
+                  if success:
+                      break
+              if not success:
+                  raise RuntimeError(f"Czech stop {n} failed: {' | '.join(errors)}")
+
+          # Keep the existing live audio untouched until every replacement track exists.
+          out = pathlib.Path("audio/cs")
+          out.mkdir(parents=True, exist_ok=True)
+          for n in range(1, 21):
+              shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
+          shutil.rmtree(tmp)
+
+          with zipfile.ZipFile("tholen-audio-cs-20-stops.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              for n in range(1, 21):
+                  archive.write(out / f"stop-{n:02d}.mp3", arcname=f"stop-{n:02d}.mp3")
+          PY
+
+      - name: Verify all 20 MP3 files and ZIP integrity
+        run: |
+          set -euo pipefail
+          test "$(find audio/cs -maxdepth 1 -name 'stop-*.mp3' -type f | wc -l)" -eq 20
+          for n in $(seq -w 1 20); do
+            test -s "audio/cs/stop-$n.mp3"
+            duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/cs/stop-$n.mp3")"
+            python -c "import sys; assert float(sys.argv[1]) > 0" "$duration"
+          done
+          test -s tholen-audio-cs-20-stops.zip
+          unzip -t tholen-audio-cs-20-stops.zip
+
+      - name: Commit Czech audio and ZIP
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/cs tholen-audio-cs-20-stops.zip
+          git commit -m "Regenerate verified Czech audio for all 20 stops"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Upload Czech ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tholen-audio-czech-20-stops
+          path: tholen-audio-cs-20-stops.zip
+          retention-days: 90
