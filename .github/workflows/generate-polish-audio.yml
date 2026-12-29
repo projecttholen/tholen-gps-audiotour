@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: remaining-audio-generation
+  group: polish-audio-generation
   cancel-in-progress: false
 
 jobs:
@@ -49,12 +49,15 @@ jobs:
               raise SystemExit("Polish source must contain exactly 20 numbered stops")
 
           voices = ["pl-PL-ZofiaNeural", "pl-PL-MarekNeural"]
+          # Only the three corrected Polish stops are regenerated.
+          # The other 17 verified MP3 files remain untouched.
+          changed_stops = [3, 13, 20]
           tmp = pathlib.Path("audio/pl-generated")
           if tmp.exists():
               shutil.rmtree(tmp)
           tmp.mkdir(parents=True)
 
-          for n in range(1, 21):
+          for n in changed_stops:
               text = str(stops[str(n)]).strip()
               text = re.sub(r"^STOP\s*0?\d+[^\n]*\n+", "", text, count=1, flags=re.I).strip()
               if not text:
@@ -90,7 +93,7 @@ jobs:
 
           out = pathlib.Path("audio/pl")
           out.mkdir(parents=True, exist_ok=True)
-          for n in range(1, 21):
+          for n in changed_stops:
               shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
           shutil.rmtree(tmp)
 
