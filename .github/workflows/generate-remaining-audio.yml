@@ -22,13 +22,14 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
+      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
 
 concurrency:
   group: remaining-audio-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -176,6 +177,8 @@ jobs:
                       and v["ShortName"] != voice
                   ]
                   candidates = [voice] + female_alternatives[:1] + other_alternatives[:1]
+                  if code == "sv":
+                      candidates.insert(1, "sv-SE-HilleviNeural")
                   errors = []
                   for candidate_voice in candidates:
                       try:
