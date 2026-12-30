@@ -102,8 +102,8 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = ["en"]
-          CHANGED_STOPS = [10, 16, 18, 20]
+          CHANGED_LANGUAGES = ["de"]
+          CHANGED_STOPS = [10, 18, 20]
 
           async def main():
               voice_records = await edge_tts.list_voices()
@@ -284,7 +284,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No audio changes to commit."
           else
-            git commit -m "Regenerate stop 11 audio for Swedish"
+            git commit -m "Regenerate selected language audio tracks"
             rm -f generated-languages.txt failed-languages.txt
             git clean -fd
             for attempt in 1 2 3 4 5; do
@@ -298,10 +298,10 @@ jobs:
             exit 1
           fi
 
-      - name: Upload all 26 language ZIP files
+      - name: Upload all 28 language ZIP files
         uses: actions/upload-artifact@v4
         with:
-          name: tholen-audio-26-languages-20-stops-each
+          name: tholen-audio-28-languages-20-stops-each
           path: tholen-audio-*-20-stops.zip
           if-no-files-found: error
           retention-days: 30
