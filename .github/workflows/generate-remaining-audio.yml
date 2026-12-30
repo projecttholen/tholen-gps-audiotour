@@ -102,8 +102,8 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = ["is"]
-          CHANGED_STOPS = [11]
+          CHANGED_LANGUAGES = ["en"]
+          CHANGED_STOPS = [10, 16, 18, 20]
 
           async def main():
               voice_records = await edge_tts.list_voices()
