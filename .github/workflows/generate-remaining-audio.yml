@@ -102,7 +102,7 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = ["sv"]
+          CHANGED_LANGUAGES = ["is"]
           CHANGED_STOPS = [11]
 
           async def main():
