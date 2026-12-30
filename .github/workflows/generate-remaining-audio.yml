@@ -22,13 +22,14 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
+      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
 
 concurrency:
   group: remaining-audio-generation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -180,22 +181,25 @@ jobs:
                       candidates.insert(1, "sv-SE-HilleviNeural")
                   errors = []
                   for candidate_voice in candidates:
-                      try:
-                          await asyncio.wait_for(
-                              edge_tts.Communicate(
-                                  spoken, candidate_voice, rate="-10%", pitch="-1Hz"
-                              ).save(str(target)),
-                              timeout=30
-                          )
-                          if target.is_file() and target.stat().st_size > 0:
-                              print(f"OK {code}/{target.name} voice={candidate_voice}: {target.stat().st_size} bytes")
-                              return target
-                          raise RuntimeError("empty MP3")
-                      except Exception as exc:
-                          errors.append(f"{candidate_voice}: {type(exc).__name__}: {exc}")
-                          if target.exists():
-                              target.unlink()
-                          print(f"Voice fallback for {code} stop {number}: {errors[-1]}", flush=True)
+                      for attempt in range(1, 4):
+                          try:
+                              await asyncio.wait_for(
+                                  edge_tts.Communicate(
+                                      spoken, candidate_voice, rate="-10%", pitch="-1Hz"
+                                  ).save(str(target)),
+                                  timeout=45
+                              )
+                              if target.is_file() and target.stat().st_size > 0:
+                                  print(f"OK {code}/{target.name} voice={candidate_voice}: {target.stat().st_size} bytes")
+                                  return target
+                              raise RuntimeError("empty MP3")
+                          except Exception as exc:
+                              errors.append(f"{candidate_voice} attempt {attempt}: {type(exc).__name__}: {exc}")
+                              if target.exists():
+                                  target.unlink()
+                              print(f"Voice retry for {code} stop {number}: {errors[-1]}", flush=True)
+                              if attempt < 3:
+                                  await asyncio.sleep(12)
                   raise RuntimeError(
                       f"Available voices failed for {code} stop {number}: " + " | ".join(errors)
                   )
