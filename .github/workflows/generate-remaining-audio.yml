@@ -105,7 +105,7 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = sorted(data.keys())
+          CHANGED_LANGUAGES = ["da", "gr", "ro", "sv"]
           CHANGED_STOPS = [11]
 
           async def main():
@@ -178,12 +178,12 @@ jobs:
                       and v.get("Gender") != "Female"
                       and v["ShortName"] != voice
                   ]
-                  candidates = [voice] + female_alternatives[:1] + other_alternatives[:1]
+                  candidates = [voice] + female_alternatives + other_alternatives
                   if code == "sv":
                       candidates.insert(1, "sv-SE-HilleviNeural")
                   errors = []
                   for candidate_voice in candidates:
-                      for attempt in range(1, 4):
+                      for attempt in range(1, 3):
                           try:
                               await asyncio.wait_for(
                                   edge_tts.Communicate(
