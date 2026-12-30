@@ -76,6 +76,7 @@ jobs:
               "da": "da-DK-ChristelNeural",
               "de": "de-DE-KatjaNeural",
               "en": "en-GB-SoniaNeural",
+              "es": "es-ES-ElviraNeural",
               "et": "et-EE-AnuNeural",
               "fi": "fi-FI-SelmaNeural",
               "fr": "fr-FR-DeniseNeural",
@@ -112,7 +113,7 @@ jobs:
               available = {v["ShortName"] for v in voice_records}
               locales = {
                   "ar": "ar-SA", "bg": "bg-BG", "cs": "cs-CZ", "da": "da-DK",
-                  "de": "de-DE", "en": "en-GB", "et": "et-EE", "fi": "fi-FI",
+                  "de": "de-DE", "en": "en-GB", "es": "es-ES", "et": "et-EE", "fi": "fi-FI",
                   "fr": "fr-FR", "ga": "ga-IE", "gr": "el-GR", "hr": "hr-HR",
                   "hu": "hu-HU", "is": "is-IS", "it": "it-IT", "lt": "lt-LT",
                   "lv": "lv-LV", "mt": "mt-MT", "nl": "nl-NL", "no": "nb-NO", "pl": "pl-PL",
@@ -288,7 +289,8 @@ jobs:
           else
             git commit -m "Regenerate selected language audio tracks"
             rm -f generated-languages.txt failed-languages.txt
-            git clean -fd
+            git reset --hard HEAD
+            git clean -fdx
             for attempt in 1 2 3 4 5; do
               git fetch origin main
               git rebase origin/main
