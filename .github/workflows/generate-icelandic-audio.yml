@@ -45,12 +45,13 @@ jobs:
               raise SystemExit("Icelandic source must contain exactly 20 numbered stops")
 
           voices = ["is-IS-GudrunNeural", "is-IS-GunnarNeural"]
+          changed_stops = [11]
           tmp = pathlib.Path("audio/is-generated")
           if tmp.exists():
               shutil.rmtree(tmp)
           tmp.mkdir(parents=True)
 
-          for n in range(1, 21):
+          for n in changed_stops:
               text = str(stops[str(n)]).strip()
               text = re.sub(r"^STOP\s*0?\d+[^\n]*\n+", "", text, count=1, flags=re.I).strip()
               if not text:
@@ -69,7 +70,7 @@ jobs:
                           if result.returncode != 0:
                               raise RuntimeError(result.stderr[-1200:] or f"edge-tts exited {result.returncode}")
                           if target.is_file() and target.stat().st_size > 1000:
-                              print(f"Generated ga/{target.name} with {voice}, attempt {attempt}: {target.stat().st_size} bytes", flush=True)
+                              print(f"Generated is/{target.name} with {voice}, attempt {attempt}: {target.stat().st_size} bytes", flush=True)
                               generated = True
                               break
                           raise RuntimeError("MP3 missing or too small")
@@ -86,7 +87,7 @@ jobs:
 
           out = pathlib.Path("audio/is")
           out.mkdir(parents=True, exist_ok=True)
-          for n in range(1, 21):
+          for n in changed_stops:
               shutil.copy2(tmp / f"stop-{n:02d}.mp3", out / f"stop-{n:02d}.mp3")
           shutil.rmtree(tmp)
 
