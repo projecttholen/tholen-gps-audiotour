@@ -22,6 +22,7 @@ on:
       - "teksten/fr/**"
       - "teksten/sv/**"
       - "teksten/et/**"
+      - ".github/workflows/generate-remaining-audio.yml"
   workflow_dispatch:
 permissions:
   contents: write
@@ -85,6 +86,7 @@ jobs:
               "is": "is-IS-GudrunNeural",
               "it": "it-IT-ElsaNeural",
               "lt": "lt-LT-OnaNeural",
+              "nl": "nl-NL-ColetteNeural",
               "lv": "lv-LV-EveritaNeural",
               "mt": "mt-MT-GraceNeural",
               "no": "nb-NO-PernilleNeural",
@@ -102,8 +104,8 @@ jobs:
           if missing_languages:
               raise SystemExit(f"Languages missing from website data: {sorted(missing_languages)}")
 
-          CHANGED_LANGUAGES = ["hr", "bg", "tr"]
-          CHANGED_STOPS = [9, 10, 16, 18, 20]
+          CHANGED_LANGUAGES = sorted(data.keys())
+          CHANGED_STOPS = [11]
 
           async def main():
               voice_records = await edge_tts.list_voices()
@@ -113,7 +115,7 @@ jobs:
                   "de": "de-DE", "en": "en-GB", "et": "et-EE", "fi": "fi-FI",
                   "fr": "fr-FR", "ga": "ga-IE", "gr": "el-GR", "hr": "hr-HR",
                   "hu": "hu-HU", "is": "is-IS", "it": "it-IT", "lt": "lt-LT",
-                  "lv": "lv-LV", "mt": "mt-MT", "no": "nb-NO", "pl": "pl-PL",
+                  "lv": "lv-LV", "mt": "mt-MT", "nl": "nl-NL", "no": "nb-NO", "pl": "pl-PL",
                   "pt": "pt-PT", "ro": "ro-RO", "sk": "sk-SK", "sl": "sl-SI",
                   "sv": "sv-SE", "tr": "tr-TR"
               }
